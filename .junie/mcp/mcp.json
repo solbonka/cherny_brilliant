@@ -3,7 +3,7 @@
         "laravel-boost": {
             "command": "/usr/local/bin/php",
             "args": [
-                "/var/www/html/cherny-brilliant/artisan",
+                "/var/www/html/artisan",
                 "boost:mcp"
             ]
         }

@@ -17,10 +17,10 @@ defineProps<{
 
 <template>
     <AuthLayout
-        title="Forgot password"
-        description="Enter your email to receive a password reset link"
+        title="Забыли пароль"
+        description="Введите свой email, чтобы получить ссылку для сброса пароля"
     >
-        <Head title="Forgot password" />
+        <Head title="Забыли пароль" />
 
         <div
             v-if="status"
@@ -32,7 +32,7 @@ defineProps<{
         <div class="space-y-6">
             <Form v-bind="email.form()" v-slot="{ errors, processing }">
                 <div class="grid gap-2">
-                    <Label for="email">Email address</Label>
+                    <Label for="email">Адрес электронной почты</Label>
                     <Input
                         id="email"
                         type="email"
@@ -54,14 +54,14 @@ defineProps<{
                             v-if="processing"
                             class="h-4 w-4 animate-spin"
                         />
-                        Email password reset link
+                        Отправить ссылку для сброса пароля
                     </Button>
                 </div>
             </Form>
 
             <div class="space-x-1 text-center text-sm text-muted-foreground">
-                <span>Or, return to</span>
-                <TextLink :href="login()">log in</TextLink>
+                <span>Или, вернуться к</span>
+                <TextLink :href="login()">входу</TextLink>
             </div>
         </div>
     </AuthLayout>

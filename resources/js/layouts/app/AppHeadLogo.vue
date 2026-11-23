@@ -14,10 +14,10 @@
     </div>
 </template>
 
-<script>
+<script lang="ts">
 export default {
-    name: 'AppHeadLogo'
-}
+    name: 'AppHeadLogo',
+};
 </script>
 
 <style scoped>

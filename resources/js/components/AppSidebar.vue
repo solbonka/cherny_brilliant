@@ -12,29 +12,23 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
-import categoriesRoutes from '@/routes/categories';
-import productsRoutes from '@/routes/products';
+import ordersRoutes from '@/routes/orders'
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { BookOpen, Folder, LayoutGrid, FolderTree, Package } from 'lucide-vue-next';
+import { ListOrdered, LayoutGrid, Package } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
 const mainNavItems: NavItem[] = [
     {
-        title: 'Dashboard',
+        title: 'Панель',
         href: dashboard(),
         icon: LayoutGrid,
     },
     {
-        title: 'Категории',
-        href: categoriesRoutes.index().url,
-        icon: FolderTree,
-    },
-    {
-        title: 'Товары',
-        href: productsRoutes.index().url,
-        icon: Package,
-    },
+        title: 'Заказы',
+        href: ordersRoutes.index().url,
+        icon: ListOrdered,
+    }
 ];
 
 const footerNavItems: NavItem[] = [

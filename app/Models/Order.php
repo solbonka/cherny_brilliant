@@ -21,6 +21,6 @@ class Order extends Model
     // Красивое форматирование цены для админки
     public function getFormattedTotalAttribute(): string
     {
-        return number_format($this->total_price, 0, '', ' ') . ' ₽';
+        return number_format($this->total_price, 0, '', ' ').' ₽';
     }
 }

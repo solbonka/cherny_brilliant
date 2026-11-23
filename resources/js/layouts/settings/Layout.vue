@@ -12,19 +12,19 @@ import { Link } from '@inertiajs/vue3';
 
 const sidebarNavItems: NavItem[] = [
     {
-        title: 'Profile',
+        title: 'Профиль',
         href: editProfile(),
     },
     {
-        title: 'Password',
+        title: 'Пароль',
         href: editPassword(),
     },
     {
-        title: 'Two-Factor Auth',
+        title: 'Двухфакторная аутентификация',
         href: show(),
     },
     {
-        title: 'Appearance',
+        title: 'Оформление',
         href: editAppearance(),
     },
 ];
@@ -35,8 +35,8 @@ const currentPath = typeof window !== undefined ? window.location.pathname : '';
 <template>
     <div class="px-4 py-6">
         <Heading
-            title="Settings"
-            description="Manage your profile and account settings"
+            title="Настройки"
+            description="Управление вашим профилем и настройками аккаунта"
         />
 
         <div class="flex flex-col lg:flex-row lg:space-x-12">

@@ -17,7 +17,7 @@ class SearchController extends Controller
             return response()->json(['products' => []]);
         }
 
-        $products = Product::with(['images' => fn($q) => $q->orderBy('sort_order')])
+        $products = Product::with(['images' => fn ($q) => $q->orderBy('sort_order')])
             ->where('title', 'LIKE', "%{$query}%")
             ->orWhere('description', 'LIKE', "%{$query}%")
             ->select('id', 'title', 'price', 'old_price')
@@ -28,11 +28,11 @@ class SearchController extends Controller
             $firstImage = $product->images->first();
 
             return [
-                'id'         => $product->id,
-                'title'      => $product->title,
-                'price'      => (int) $product->price,
-                'old_price'  => $product->old_price ? (int) $product->old_price : null,
-                'image'      => $firstImage
+                'id' => $product->id,
+                'title' => $product->title,
+                'price' => (int) $product->price,
+                'old_price' => $product->old_price ? (int) $product->old_price : null,
+                'image' => $firstImage
                     ? Storage::url($firstImage->path)           // ← если у тебя поле path
                     // ? asset('storage/' . $firstImage->image) // ← если поле называется image
                     : '/images/placeholder.jpg',

@@ -26,22 +26,22 @@ const passwordInput = ref<InstanceType<typeof Input> | null>(null);
 <template>
     <div class="space-y-6">
         <HeadingSmall
-            title="Delete account"
-            description="Delete your account and all of its resources"
+            title="Удалить аккаунт"
+            description="Удалите ваш аккаунт и все его ресурсы"
         />
         <div
             class="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10"
         >
             <div class="relative space-y-0.5 text-red-600 dark:text-red-100">
-                <p class="font-medium">Warning</p>
+                <p class="font-medium">Внимание</p>
                 <p class="text-sm">
-                    Please proceed with caution, this cannot be undone.
+                    Пожалуйста, действуйте осторожно, это нельзя отменить.
                 </p>
             </div>
             <Dialog>
                 <DialogTrigger as-child>
                     <Button variant="destructive" data-test="delete-user-button"
-                        >Delete account</Button
+                        >Удалить аккаунт</Button
                     >
                 </DialogTrigger>
                 <DialogContent>
@@ -57,28 +57,28 @@ const passwordInput = ref<InstanceType<typeof Input> | null>(null);
                     >
                         <DialogHeader class="space-y-3">
                             <DialogTitle
-                                >Are you sure you want to delete your
-                                account?</DialogTitle
-                            >
-                            <DialogDescription>
-                                Once your account is deleted, all of its
-                                resources and data will also be permanently
-                                deleted. Please enter your password to confirm
-                                you would like to permanently delete your
-                                account.
-                            </DialogDescription>
+                            >Вы уверены, что хотите удалить свой
+                            аккаунт?</DialogTitle
+                        >
+                        <DialogDescription>
+                            После удаления аккаунта все его
+                            ресурсы и данные также будут безвозвратно
+                            удалены. Пожалуйста, введите пароль для
+                            подтверждения, что хотите безвозвратно удалить
+                            свой аккаунт.
+                        </DialogDescription>
                         </DialogHeader>
 
                         <div class="grid gap-2">
                             <Label for="password" class="sr-only"
-                                >Password</Label
+                                >Пароль</Label
                             >
                             <Input
                                 id="password"
                                 type="password"
                                 name="password"
                                 ref="passwordInput"
-                                placeholder="Password"
+                                placeholder="Пароль"
                             />
                             <InputError :message="errors.password" />
                         </div>
@@ -94,7 +94,7 @@ const passwordInput = ref<InstanceType<typeof Input> | null>(null);
                                         }
                                     "
                                 >
-                                    Cancel
+                                    Отмена
                                 </Button>
                             </DialogClose>
 
@@ -104,7 +104,7 @@ const passwordInput = ref<InstanceType<typeof Input> | null>(null);
                                 :disabled="processing"
                                 data-test="confirm-delete-user-button"
                             >
-                                Delete account
+                                Удалить аккаунт
                             </Button>
                         </DialogFooter>
                     </Form>

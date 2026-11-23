@@ -19,10 +19,10 @@ const inputEmail = ref(props.email);
 
 <template>
     <AuthLayout
-        title="Reset password"
-        description="Please enter your new password below"
+        title="Сброс пароля"
+        description="Пожалуйста, введите новый пароль ниже"
     >
-        <Head title="Reset password" />
+        <Head title="Сброс пароля" />
 
         <Form
             v-bind="update.form()"
@@ -32,7 +32,7 @@ const inputEmail = ref(props.email);
         >
             <div class="grid gap-6">
                 <div class="grid gap-2">
-                    <Label for="email">Email</Label>
+                    <Label for="email">Электронная почта</Label>
                     <Input
                         id="email"
                         type="email"
@@ -46,31 +46,31 @@ const inputEmail = ref(props.email);
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="password">Password</Label>
-                    <Input
-                        id="password"
-                        type="password"
-                        name="password"
-                        autocomplete="new-password"
-                        class="mt-1 block w-full"
-                        autofocus
-                        placeholder="Password"
-                    />
+<Label for="password">Пароль</Label>
+                        <Input
+                            id="password"
+                            type="password"
+                            name="password"
+                            autocomplete="new-password"
+                            class="mt-1 block w-full"
+                            autofocus
+                            placeholder="Пароль"
+                        />
                     <InputError :message="errors.password" />
                 </div>
 
                 <div class="grid gap-2">
-                    <Label for="password_confirmation">
-                        Confirm Password
-                    </Label>
-                    <Input
-                        id="password_confirmation"
-                        type="password"
-                        name="password_confirmation"
-                        autocomplete="new-password"
-                        class="mt-1 block w-full"
-                        placeholder="Confirm password"
-                    />
+                    <Label for="password_confirmation"
+                            >Подтвердите пароль</Label
+                        >
+                        <Input
+                            id="password_confirmation"
+                            name="password_confirmation"
+                            type="password"
+                            autocomplete="new-password"
+                            class="mt-1 block w-full"
+                            placeholder="Подтвердите пароль"
+                        />
                     <InputError :message="errors.password_confirmation" />
                 </div>
 
@@ -84,7 +84,7 @@ const inputEmail = ref(props.email);
                         v-if="processing"
                         class="h-4 w-4 animate-spin"
                     />
-                    Reset password
+                    Сбросить пароль
                 </Button>
             </div>
         </Form>

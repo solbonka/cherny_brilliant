@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue';
 import type { Category } from '@/types/categories';
+import { ref } from 'vue';
 
 interface Props {
     category: Category;
 }
 
-const props = defineProps<Props>();
+defineProps<Props>();
 const isOpen = ref(false);
 
 const toggle = () => {
@@ -29,14 +29,14 @@ const toggle = () => {
                 viewBox="0 0 24 24"
                 xmlns="http://www.w3.org/2000/svg"
             >
-                <path
-                    fill="currentColor"
-                    d="M7 10l5 5 5-5H7z"
-                />
+                <path fill="currentColor" d="M7 10l5 5 5-5H7z" />
             </svg>
         </div>
 
-        <div v-if="isOpen && category.children?.length" class="category-children">
+        <div
+            v-if="isOpen && category.children?.length"
+            class="category-children"
+        >
             <CategoryItem
                 v-for="child in category.children"
                 :key="child.id"

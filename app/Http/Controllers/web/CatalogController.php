@@ -1,6 +1,5 @@
 <?php
 
-
 namespace App\Http\Controllers\web;
 
 use App\Http\Controllers\Controller;
@@ -14,7 +13,7 @@ class CatalogController extends Controller
     public function index(Request $request)
     {
         $products = Product::query()
-            ->with(['images' => fn($q) => $q->orderBy('sort_order')])
+            ->with(['images' => fn ($q) => $q->orderBy('sort_order')])
             ->with('category') // если нужно имя категории на фронте
 
             // Поиск по названию и описанию
@@ -57,7 +56,7 @@ class CatalogController extends Controller
             ->withQueryString(); // важно! сохраняет search и category_id в URL
 
         return Inertia::render('Catalog/Index', [
-            'products'   => $products,
+            'products' => $products,
             'categories' => Category::with('childrenRecursive')
                 ->whereNull('parent_id')
                 ->orderBy('id') // или id, как тебе удобно
@@ -69,10 +68,10 @@ class CatalogController extends Controller
 
     public function show(Product $product)
     {
-        $product->load(['images' => fn($q) => $q->orderBy('sort_order')]);
+        $product->load(['images' => fn ($q) => $q->orderBy('sort_order')]);
 
         return Inertia::render('Catalog/ProductShow', [
-            'product' => $product
+            'product' => $product,
         ]);
     }
 }
