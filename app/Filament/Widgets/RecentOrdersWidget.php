@@ -48,6 +48,8 @@ class RecentOrdersWidget extends BaseWidget
                     ->sortable(),
             ])
             ->heading('Последние заказы')
-            ->defaultSort('created_at', 'desc');
+            ->defaultSort('created_at', 'desc')
+            ->emptyStateHeading('Пока нет заказов')
+            ->emptyStateDescription('Новые заказы появятся здесь.');
     }
 }

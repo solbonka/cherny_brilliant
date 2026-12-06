@@ -5,6 +5,7 @@ namespace App\Http\Controllers\web;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
+use Illuminate\Support\Collection;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -12,7 +13,16 @@ class CatalogController extends Controller
 {
     public function index(Request $request)
     {
+        $categories = Category::with('childrenRecursive')
+            ->whereNull('parent_id')
+            ->orderBy('id')
+            ->get();
+
+        $categories = $categories->flatMap(fn (Category $category) => $this->visibleCategoryTree($category));
+
         $products = Product::query()
+            ->where('is_published', true)
+            ->withCount('variants')
             ->with(['images' => fn ($q) => $q->orderBy('sort_order')])
             ->with('category') // если нужно имя категории на фронте
 
@@ -21,7 +31,9 @@ class CatalogController extends Controller
                 $search = $request->search;
                 $q->where(function ($q) use ($search) {
                     $q->where('title', 'like', "%{$search}%")
-                        ->orWhere('description', 'like', "%{$search}%");
+                        ->orWhere('shop_title', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%")
+                        ->orWhere('shop_description', 'like', "%{$search}%");
                 });
             })
 
@@ -57,18 +69,30 @@ class CatalogController extends Controller
 
         return Inertia::render('Catalog/Index', [
             'products' => $products,
-            'categories' => Category::with('childrenRecursive')
-                ->whereNull('parent_id')
-                ->orderBy('id') // или id, как тебе удобно
-                ->get(),
+            'categories' => $categories,
 
             'filters' => $request->only(['search', 'category_id']),
         ]);
     }
 
+    private function visibleCategoryTree(Category $category): Collection
+    {
+        $visibleChildren = collect();
+
+        foreach ($category->childrenRecursive ?? [] as $child) {
+            $visibleChildren = $visibleChildren->concat($this->visibleCategoryTree($child));
+        }
+
+        $category->setRelation('childrenRecursive', $visibleChildren->values());
+
+        return $category->is_visible ? collect([$category]) : $visibleChildren;
+    }
+
     public function show(Product $product)
     {
-        $product->load(['images' => fn ($q) => $q->orderBy('sort_order')]);
+        abort_unless($product->is_published, 404);
+
+        $product->load(['images' => fn ($q) => $q->orderBy('sort_order'), 'variants']);
 
         return Inertia::render('Catalog/ProductShow', [
             'product' => $product,

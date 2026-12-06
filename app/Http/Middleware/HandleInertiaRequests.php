@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Category;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -38,6 +39,7 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         [$message, $author] = str(Inspiring::quotes()->random())->explode('-');
+        $customer = $request->user('web');
 
         return [
             ...parent::share($request),
@@ -46,8 +48,15 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'customerFavoriteIds' => $customer
+                ? $customer->favoriteProducts()->pluck('products.id')->map(fn ($id): int => (int) $id)
+                : [],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
-            'categories' => Category::with('childrenRecursive')->whereNull('parent_id')->orderBy('id')->get(),
+            'categories' => Cache::remember(
+                'inertia.shared.categories',
+                now()->addMinutes(5),
+                fn () => Category::with('childrenRecursive')->whereNull('parent_id')->orderBy('id')->get(),
+            ),
         ];
     }
 }

@@ -1,0 +1,93 @@
+<script setup lang="ts">
+import { Head, Link } from '@inertiajs/vue3';
+import DefaultLayout from '@/pages/main/DefaultLayout.vue';
+
+interface Post {
+    id: number;
+    type: 'news' | 'promotion';
+    title: string;
+    excerpt: string | null;
+    image_url: string | null;
+    published_at: string | null;
+    ends_at: string | null;
+}
+
+interface PageLink {
+    url: string | null;
+    label: string;
+    active: boolean;
+}
+
+const { posts, filters } = defineProps<{
+    posts: { data: Post[]; links: PageLink[] };
+    filters: { type?: string };
+}>();
+
+const formatDate = (value: string | null): string => value
+    ? new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value))
+    : '';
+</script>
+
+<template>
+    <DefaultLayout>
+        <Head title="Новости и акции — Чёрный бриллиант" />
+        <section class="news-page">
+            <div class="news-container">
+                <Link href="/" class="back-link">← На главную</Link>
+                <h1>Новости и акции</h1>
+                <nav class="filters" aria-label="Тип публикаций">
+                    <Link href="/news" :class="{ active: !filters.type }">Все</Link>
+                    <Link href="/news?type=promotion" :class="{ active: filters.type === 'promotion' }">Акции</Link>
+                    <Link href="/news?type=news" :class="{ active: filters.type === 'news' }">Новости</Link>
+                </nav>
+
+                <div v-if="posts.data.length" class="posts-grid">
+                    <Link v-for="post in posts.data" :key="post.id" :href="`/news/${post.id}`" class="post-card">
+                        <img v-if="post.image_url" :src="post.image_url" :alt="post.title" />
+                        <div class="post-card-content">
+                            <span class="post-type">{{ post.type === 'promotion' ? 'Акция' : 'Новость' }}</span>
+                            <span class="post-date">{{ formatDate(post.published_at) }}</span>
+                            <h2>{{ post.title }}</h2>
+                            <p>{{ post.excerpt }}</p>
+                            <span v-if="post.type === 'promotion' && post.ends_at" class="post-end">Действует до {{ formatDate(post.ends_at) }}</span>
+                            <span class="read-more">Подробнее →</span>
+                        </div>
+                    </Link>
+                </div>
+                <p v-else class="empty-state">Пока публикаций нет. Загляните сюда позже.</p>
+
+                <nav v-if="posts.links.length > 3" class="pagination" aria-label="Страницы">
+                    <template v-for="link in posts.links" :key="link.label">
+                        <Link v-if="link.url" :href="link.url" :class="{ active: link.active }" v-html="link.label" />
+                        <span v-else v-html="link.label" />
+                    </template>
+                </nav>
+            </div>
+        </section>
+    </DefaultLayout>
+</template>
+
+<style scoped>
+.news-page { min-height: 70vh; padding: 160px 24px 90px; background: #f7f7f7; color: #111; }
+.news-container { max-width: 1200px; margin: 0 auto; }
+.back-link { color: #555; text-decoration: none; }
+h1 { margin: 20px 0 28px; font-size: clamp(32px, 5vw, 48px); }
+.filters { display: flex; gap: 12px; margin-bottom: 32px; }
+.filters a { padding: 10px 18px; border: 1px solid #ccc; color: #222; text-decoration: none; }
+.filters a.active { color: #fff; background: #111; border-color: #111; }
+.posts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+.post-card { display: flex; flex-direction: column; color: inherit; background: #fff; text-decoration: none; border: 1px solid #e3e3e3; }
+.post-card > img { width: 100%; height: 240px; object-fit: cover; background: #eee; }
+.post-card-content { display: flex; flex: 1; flex-direction: column; align-items: flex-start; padding: 24px; }
+.post-type { color: #9a753d; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+.post-date { margin-top: 6px; color: #777; font-size: 13px; }
+.post-card h2 { margin: 14px 0 8px; font-size: 22px; }
+.post-card p { color: #555; line-height: 1.6; }
+.post-end { margin-top: 14px; color: #775521; font-size: 14px; }
+.read-more { margin-top: auto; padding-top: 20px; font-weight: 700; }
+.empty-state { margin: 0; padding: 24px; border: 1px dashed #d2d2d2; text-align: center; color: #666; }
+.pagination { display: flex; justify-content: center; gap: 8px; margin-top: 40px; }
+.pagination a, .pagination span { padding: 8px 12px; background: #fff; color: #222; text-decoration: none; }
+.pagination a.active { background: #111; color: #fff; }
+@media (max-width: 600px) { .news-page { padding: 120px 16px 60px; } .filters { gap: 6px; } .filters a { padding: 9px 12px; } }
+</style>

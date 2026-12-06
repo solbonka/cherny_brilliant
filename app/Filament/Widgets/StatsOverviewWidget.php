@@ -2,7 +2,6 @@
 
 namespace App\Filament\Widgets;
 
-use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
@@ -12,27 +11,32 @@ class StatsOverviewWidget extends BaseWidget
 {
     protected function getStats(): array
     {
-        $totalRevenue = Order::sum('total_price') ?? 0;
+        $newOrders = Order::where('status', 'new')->count();
+        $todayOrders = Order::whereDate('created_at', today())->count();
+        $monthRevenue = Order::where('status', 'confirmed')
+            ->whereBetween('created_at', [now()->startOfMonth(), now()->endOfMonth()])
+            ->sum('total_price');
+        $availableProducts = Product::whereNotNull('onec_ref')->where('stock', '>', 0)->count();
 
         return [
-            Stat::make('Всего заказов', number_format(Order::count(), 0, '', ' '))
-                ->description('Заказов')
+            Stat::make('Новые заказы', number_format($newOrders, 0, '', ' '))
+                ->description('Ожидают обработки')
+                ->descriptionIcon('heroicon-o-bell-alert')
+                ->color($newOrders > 0 ? 'warning' : 'success'),
+
+            Stat::make('Заказы сегодня', number_format($todayOrders, 0, '', ' '))
+                ->description('Оформлено за день')
                 ->descriptionIcon('heroicon-o-shopping-bag')
                 ->color('primary'),
 
-            Stat::make('Общая выручка', number_format($totalRevenue, 0, '', ' ').' ₽')
-                ->description('Выручка')
+            Stat::make('Выручка за месяц', number_format($monthRevenue, 0, '', ' ').' ₽')
+                ->description('По подтверждённым заказам')
                 ->descriptionIcon('heroicon-o-currency-dollar')
                 ->color('success'),
 
-            Stat::make('Всего товаров', number_format(Product::count(), 0, '', ' '))
-                ->description('Товаров')
+            Stat::make('Товары в наличии', number_format($availableProducts, 0, '', ' '))
+                ->description('По остаткам из 1С')
                 ->descriptionIcon('heroicon-o-tag')
-                ->color('warning'),
-
-            Stat::make('Всего категорий', number_format(Category::count(), 0, '', ' '))
-                ->description('Категорий')
-                ->descriptionIcon('heroicon-o-folder')
                 ->color('info'),
         ];
     }

@@ -8,9 +8,11 @@ use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use Filament\Panel;
 use Filament\PanelProvider;
+use Filament\Navigation\NavigationGroup;
 use Filament\Support\Colors\Color;
 use Filament\Widgets;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Support\Facades\File;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
@@ -33,7 +35,13 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Hex('#c0a062'),
             ])
-            ->brandName('Cherny-Brilliant Admin')
+            ->darkMode(false)
+            ->brandName('ЧЕРНЫЙ БРИЛЛИАНТ')
+            ->navigationGroups([
+                NavigationGroup::make()->label('Заказы'),
+                NavigationGroup::make()->label('Каталог'),
+                NavigationGroup::make()->label('Управление'),
+            ])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\\Filament\\Widgets')
@@ -42,7 +50,7 @@ class AdminPanelProvider extends PanelProvider
             ])
             // ->databaseNotifications()
             ->sidebarFullyCollapsibleOnDesktop()
-            ->theme(asset('css/filament/admin/theme.css'))
+            ->theme($this->getFilamentThemeUrl())
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
@@ -58,5 +66,22 @@ class AdminPanelProvider extends PanelProvider
                 Authenticate::class,
             ])
             ->authGuard('admin');
+    }
+
+    protected function getFilamentThemeUrl(): string
+    {
+        $manifestPath = public_path('build/manifest.json');
+
+        if (File::exists($manifestPath)) {
+            $manifest = json_decode(File::get($manifestPath), true);
+
+            if (isset($manifest['resources/css/filament/admin/theme.css'])) {
+                $assetPath = $manifest['resources/css/filament/admin/theme.css']['file'];
+
+                return asset('build/' . $assetPath);
+            }
+        }
+
+        return asset('css/filament/admin/theme.css');
     }
 }

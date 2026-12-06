@@ -20,7 +20,7 @@ class AdminResource extends Resource
 
     protected static ?string $navigationIcon = 'heroicon-o-user-circle';
 
-    protected static ?string $navigationGroup = 'Система';
+    protected static ?string $navigationGroup = 'Управление';
 
     protected static ?int $navigationSort = 0;
 
@@ -67,12 +67,14 @@ class AdminResource extends Resource
                 Tables\Columns\TextColumn::make('email')
                     ->label('Электронная почта')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->hiddenFrom('md'),
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('Создан')
                     ->dateTime('d.m.Y H:i')
-                    ->sortable(),
+                    ->sortable()
+                    ->hiddenFrom('md'),
             ])
             ->filters([])
             ->actions([

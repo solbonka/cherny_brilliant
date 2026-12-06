@@ -8,12 +8,19 @@ export interface CartItem {
     old_price?: number | null;
     image: string;
     quantity: number;
+    stock?: number | null;
+    variantId?: number | null;
+    variantName?: string | null;
+    size?: string | null;
+    color?: string | null;
 }
 
 export const useCartStore = defineStore('cart', () => {
     const items = ref<CartItem[]>([]);
 
     const load = () => {
+        if (typeof localStorage === 'undefined') return;
+
         const saved = localStorage.getItem('cart');
         if (saved) {
             items.value = JSON.parse(saved);
@@ -21,6 +28,8 @@ export const useCartStore = defineStore('cart', () => {
     };
 
     const save = () => {
+        if (typeof localStorage === 'undefined') return;
+
         localStorage.setItem('cart', JSON.stringify(items.value));
     };
 
@@ -29,14 +38,25 @@ export const useCartStore = defineStore('cart', () => {
         title: string;
         price: number;
         old_price?: number | null;
-        images: { url: string; is_main: boolean }[];
+        stock?: number | null;
+        images: { url: string; thumbnail_url?: string; is_main: boolean }[];
+        variantId?: number | null;
+        variantName?: string | null;
+        size?: string | null;
+        color?: string | null;
     }) => {
-        const mainImage = product.images.find(img => img.is_main)?.url || product.images[0]?.url || '/placeholder.jpg';
+        const mainImage = product.images.find(img => img.is_main)?.thumbnail_url || product.images[0]?.thumbnail_url || product.images.find(img => img.is_main)?.url || product.images[0]?.url || '/placeholder.jpg';
 
-        const existing = items.value.find(item => item.id === product.id);
+        const existing = items.value.find(item => item.id === product.id && item.variantId === (product.variantId ?? null));
         if (existing) {
+            if (product.stock !== null && product.stock !== undefined && existing.quantity >= product.stock) {
+                return;
+            }
             existing.quantity += 1;
         } else {
+            if (product.stock !== null && product.stock !== undefined && product.stock < 1) {
+                return;
+            }
             items.value.push({
                 id: product.id,
                 title: product.title,
@@ -44,26 +64,47 @@ export const useCartStore = defineStore('cart', () => {
                 old_price: product.old_price,
                 image: mainImage,
                 quantity: 1,
+                stock: product.stock,
+                variantId: product.variantId ?? null,
+                variantName: product.variantName ?? null,
+                size: product.size ?? null,
+                color: product.color ?? null,
             });
         }
         save();
     };
 
-    const remove = (id: number) => {
-        items.value = items.value.filter(item => item.id !== id);
+    const remove = (id: number, variantId?: number | null) => {
+        items.value = items.value.filter(item => !(item.id === id && item.variantId === (variantId ?? null)));
         save();
     };
 
-    const updateQuantity = (id: number, quantity: number) => {
+    const updateQuantity = (id: number, quantity: number, variantId?: number | null) => {
         if (quantity <= 0) {
-            remove(id);
+            remove(id, variantId);
             return;
         }
-        const item = items.value.find(item => item.id === id);
+        const item = items.value.find(item => item.id === id && item.variantId === (variantId ?? null));
         if (item) {
-            item.quantity = quantity;
+            const nextQuantity = item.stock === null || item.stock === undefined
+                ? quantity
+                : Math.min(quantity, Math.floor(item.stock));
+            if (nextQuantity < 1) {
+                remove(id, variantId);
+                return;
+            }
+            item.quantity = nextQuantity;
             save();
         }
+    };
+
+    const refresh = (products: Array<Pick<CartItem, 'id' | 'variantId' | 'variantName' | 'size' | 'color' | 'title' | 'price' | 'old_price' | 'stock' | 'image'>>) => {
+        const currentProducts = new Map(products.map(product => [`${product.id}:${product.variantId ?? ''}`, product]));
+        items.value = items.value.flatMap(item => {
+            const current = currentProducts.get(`${item.id}:${item.variantId ?? ''}`);
+            return current ? [{ ...item, ...current }] : [];
+        });
+        save();
     };
 
     const clear = () => {
@@ -89,6 +130,7 @@ export const useCartStore = defineStore('cart', () => {
         add,
         remove,
         updateQuantity,
+        refresh,
         clear,
         has,  // ✅ Экспортируем новый метод
         totalPrice,

@@ -1,18 +1,42 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import DefaultLayout from '@/pages/main/DefaultLayout.vue';
 import MainHeader from '@/pages/main/MainHeader.vue';
 import { useCartStore } from '@/stores/cart';
+
+interface SavedAddress {
+    id: number;
+    label: string;
+    recipient_name: string;
+    phone: string;
+    city: string;
+    street: string;
+    house: string;
+    apartment: string | null;
+}
+
+const props = defineProps<{
+    addresses: SavedAddress[];
+    addressesEnabled: boolean;
+    defaultAddressId: number | null;
+    profilePhone: string | null;
+    isAuthenticated: boolean;
+}>();
 
 const cartStore = useCartStore();
 
 // Модалка оформления
 const showCheckoutModal = ref(false);
 const phone = ref('');
+const addressId = ref<number | null>(props.defaultAddressId);
 const isSubmitting = ref(false);
 const submitError = ref('');
 const isOrderSuccess = ref(false);
+const isRefreshingCart = ref(false);
+const hasUnavailableItems = computed(() => cartStore.items.some(item =>
+    item.stock !== null && item.stock !== undefined && (item.stock < 1 || item.quantity > item.stock)
+));
 
 // Маска телефона +7 (___) ___-__-__
 const formatPhone = () => {
@@ -34,12 +58,51 @@ const formatPhone = () => {
 
 onMounted(() => {
     cartStore.load();
+    phone.value = props.addresses.find(address => address.id === addressId.value)?.phone ?? props.profilePhone ?? '';
 });
 
-const updateQuantity = (id: number, delta: number) => {
-    const item = cartStore.items.find(i => i.id === id);
+const selectAddress = () => {
+    const address = props.addresses.find(item => item.id === addressId.value);
+    if (address) {
+        phone.value = address.phone;
+        formatPhone();
+    }
+};
+
+const updateQuantity = (id: number, delta: number, variantId?: number | null) => {
+    const item = cartStore.items.find(i => i.id === id && i.variantId === (variantId ?? null));
     if (item) {
-        cartStore.updateQuantity(id, item.quantity + delta);
+        cartStore.updateQuantity(id, item.quantity + delta, variantId);
+    }
+};
+
+const openCheckout = async () => {
+    isRefreshingCart.value = true;
+    submitError.value = '';
+
+    try {
+        const pairs = cartStore.items.map(item => `${item.id}:${item.variantId ?? ''}`).join(',');
+        const response = await fetch(`/api/cart/quote?items=${encodeURIComponent(pairs)}`, {
+            headers: { Accept: 'application/json' },
+        });
+
+        if (!response.ok) {
+            throw new Error('Unable to refresh cart');
+        }
+
+        const { products } = await response.json();
+        const previousCount = cartStore.items.length;
+        cartStore.refresh(products);
+
+        if (cartStore.items.length < previousCount) {
+            submitError.value = 'Некоторые товары больше недоступны и были удалены из корзины.';
+        }
+
+        showCheckoutModal.value = cartStore.items.length > 0;
+    } catch {
+        submitError.value = 'Не удалось обновить цены и остатки. Попробуйте ещё раз.';
+    } finally {
+        isRefreshingCart.value = false;
     }
 };
 
@@ -58,16 +121,13 @@ const submitOrder = () => {
 
     router.post('/orders', {
         phone: cleanPhone,
+        address_id: addressId.value,
         items: cartStore.items.map(item => ({
             id: item.id,
-            title: item.title,
+            variant_id: item.variantId,
             price: item.price,
-            old_price: item.old_price || null,
             quantity: item.quantity,
-            image: item.image,
         })),
-        total_price: cartStore.totalPrice,
-        total_items: cartStore.totalItems,
     }, {
         preserveScroll: true,
         onSuccess: () => {
@@ -80,8 +140,7 @@ const submitOrder = () => {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         },
         onError: (errors: any) => {
-            console.log(errors);
-            submitError.value = errors.phone || 'Произошла ошибка, попробуйте позже';
+            submitError.value = errors.phone || errors.items || 'Произошла ошибка, попробуйте позже';
         },
         onFinish: () => {
             isSubmitting.value = false;
@@ -122,28 +181,35 @@ const submitOrder = () => {
 
                 <div v-else class="cart-content">
                     <div class="cart-items">
-                        <div v-for="item in cartStore.items" :key="item.id" class="cart-item">
+                        <div v-for="item in cartStore.items" :key="`${item.id}:${item.variantId ?? ''}`" class="cart-item">
                             <div class="item-image">
                                 <img :src="item.image" :alt="item.title" />
                             </div>
 
                             <div class="item-info">
                                 <h3 class="item-title">{{ item.title }}</h3>
+                                <div v-if="item.variantName" class="text-sm text-gray-500">{{ item.variantName }}</div>
                                 <div class="item-price">
                                     {{ (item.price * item.quantity).toLocaleString() }} ₽
                                     <span v-if="item.old_price" class="old-price">
                                         {{ (item.old_price * item.quantity).toLocaleString() }} ₽
                                     </span>
                                 </div>
+                                    <div v-if="item.stock !== null && item.stock !== undefined" class="text-sm text-gray-500">
+                                        {{ item.stock > 0 ? `Остаток: ${Math.floor(item.stock)}` : 'Нет в наличии' }}
+                                    </div>
                             </div>
 
                             <div class="item-controls">
                                 <div class="quantity">
-                                    <button @click="updateQuantity(item.id, -1)" :disabled="item.quantity <= 1">−</button>
+                                    <button @click="updateQuantity(item.id, -1, item.variantId)" :disabled="item.quantity <= 1">−</button>
                                     <span>{{ item.quantity }}</span>
-                                    <button @click="updateQuantity(item.id, 1)">+</button>
+                                    <button
+                                        @click="updateQuantity(item.id, 1, item.variantId)"
+                                        :disabled="item.stock !== null && item.stock !== undefined && item.quantity >= item.stock"
+                                    >+</button>
                                 </div>
-                                <button @click="cartStore.remove(item.id)" class="remove-btn">Удалить</button>
+                                <button @click="cartStore.remove(item.id, item.variantId)" class="remove-btn">Удалить</button>
                             </div>
                         </div>
                     </div>
@@ -158,8 +224,12 @@ const submitOrder = () => {
                             <span class="total-price">{{ cartStore.totalPrice.toLocaleString() }} ₽</span>
                         </div>
 
-                        <button @click="showCheckoutModal = true" class="checkout-btn">
-                            Оформить заказ
+                        <p v-if="submitError && !showCheckoutModal" class="error-text">{{ submitError }}</p>
+                        <p v-if="hasUnavailableItems" class="error-text">
+                            Уменьшите количество или удалите товары без остатка.
+                        </p>
+                        <button @click="openCheckout" class="checkout-btn" :disabled="isRefreshingCart || hasUnavailableItems">
+                            {{ isRefreshingCart ? 'Проверяем наличие…' : 'Оформить заказ' }}
                         </button>
 
                         <Link href="/catalog" class="continue-shopping">
@@ -207,6 +277,19 @@ const submitOrder = () => {
                                     Мы перезвоним вам в течение 15–30 минут для подтверждения заказа
                                 </p>
                             </div>
+
+                            <div v-if="addressesEnabled && addresses.length" class="form-group">
+                                <label for="saved-address">Адрес доставки</label>
+                                <select id="saved-address" v-model="addressId" class="phone-input" @change="selectAddress">
+                                    <option :value="null">Не указывать сейчас</option>
+                                    <option v-for="address in addresses" :key="address.id" :value="address.id">
+                                        {{ address.label }} — {{ address.city }}, {{ address.street }}, д. {{ address.house }}{{ address.apartment ? `, кв. ${address.apartment}` : '' }}
+                                    </option>
+                                </select>
+                            </div>
+                            <p v-else-if="addressesEnabled && isAuthenticated" class="form-hint">
+                                <Link href="/account">Добавить адрес доставки в личном кабинете</Link>
+                            </p>
 
                             <p v-if="submitError" class="error-text">{{ submitError }}</p>
 

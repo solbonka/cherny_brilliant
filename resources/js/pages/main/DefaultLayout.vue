@@ -10,14 +10,15 @@
 
         <!-- Footer -->
         <footer>
-            <p>&copy; 2025 Салон "Черный Бриллиант". Все права защищены.</p>
-            <p>27 лет на рынке роскошной верхней одежды</p>
+            <p>&copy; {{ currentYear }} «Чёрный бриллиант», Улан-Удэ</p>
         </footer>
     </div>
 </template>
 
 <script setup lang="ts">
 import MainHeader from '@/pages/main/MainHeader.vue';
+
+const currentYear = new Date().getFullYear();
 </script>
 
 <style scoped>

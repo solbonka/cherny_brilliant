@@ -18,8 +18,50 @@ services:
         restart: always
         volumes:
             - .:/var/www/html
+            - ./docker/conf/php/uploads.ini:/usr/local/etc/php/conf.d/uploads.ini:ro
         ports:
             - "${VITE_PORT:-5173}:5173"
+
+    scheduler:
+        build: docker
+        restart: always
+        working_dir: /var/www/html
+        command: php artisan schedule:work
+        volumes:
+            - .:/var/www/html
+        depends_on:
+            - db
+
+    queue-worker:
+        build: docker
+        restart: always
+        working_dir: /var/www/html
+        command: ["sh", "-lc", "php artisan rabbitmq:queue-declare ${RABBITMQ_QUEUE:-default} rabbitmq && exec php artisan queue:work rabbitmq --queue=${RABBITMQ_QUEUE:-default} --sleep=3 --tries=3 --timeout=30"]
+        volumes:
+            - .:/var/www/html
+        depends_on:
+            rabbitmq:
+                condition: service_healthy
+            db:
+                condition: service_started
+
+    rabbitmq:
+        image: rabbitmq:4.4-management
+        restart: always
+        environment:
+            RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-app}
+            RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-local-dev-change-this-password}
+            RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-/}
+        volumes:
+            - rabbitmq_data:/var/lib/rabbitmq
+        ports:
+            - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+        healthcheck:
+            test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+            interval: 10s
+            timeout: 5s
+            retries: 6
+            start_period: 20s
 
     db:
         image: postgres:18.6
@@ -32,3 +74,6 @@ services:
             - POSTGRES_PASSWORD=${DB_PASSWORD}
         ports:
             - "5432:5432"
+
+volumes:
+    rabbitmq_data:

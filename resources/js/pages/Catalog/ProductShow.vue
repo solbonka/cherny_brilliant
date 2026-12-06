@@ -13,6 +13,7 @@ const props = defineProps<{
         description: string | null;
         price: number;
         old_price?: number | null;
+        stock?: number | null;
         size?: string | null;
         color?: string | null;
         material?: string | null;
@@ -22,6 +23,7 @@ const props = defineProps<{
             is_main: boolean;
             sort_order: number;
         }[];
+        variants?: { id: number; name: string | null; size: string | null; color: string | null; price: number; stock: number | null }[];
     };
 }>();
 
@@ -30,9 +32,15 @@ const cartStore = useCartStore();
 const currentImage = ref<string>('');
 const addedToCart = ref(false);
 const quantity = ref(1);
+const selectedVariantId = ref<number | null>(null);
+const selectedVariant = () => props.product.variants?.find(v => v.id === selectedVariantId.value) ?? null;
+const availableStock = () => props.product.stock === null || props.product.stock === undefined
+    ? (selectedVariant()?.stock == null ? Infinity : Math.floor(Number(selectedVariant()?.stock)))
+    : Math.floor(Number(selectedVariant()?.stock ?? props.product.stock));
+const currentPrice = () => Number(selectedVariant()?.price ?? props.product.price);
 
 const increaseQuantity = () => {
-    quantity.value++;
+    quantity.value = Math.min(quantity.value + 1, availableStock());
 };
 
 const decreaseQuantity = () => {
@@ -46,7 +54,7 @@ const handleQuantityInput = (event: Event) => {
     const target = event.target as HTMLInputElement;
     const value = parseInt(target.value) || 1;
     if (value >= 1) {
-        quantity.value = value;
+        quantity.value = Math.max(1, Math.min(value, availableStock()));
     } else {
         quantity.value = 1;
     }
@@ -55,6 +63,7 @@ const handleQuantityInput = (event: Event) => {
 onMounted(() => {
     favoritesStore.load();
     cartStore.load();
+    selectedVariantId.value = props.product.variants?.find(v => Number(v.stock ?? 0) > 0)?.id ?? props.product.variants?.[0]?.id ?? null;
 
     const mainImg = props.product.images.find(img => img.is_main) || props.product.images[0];
     currentImage.value = mainImg?.url || '/placeholder.jpg';
@@ -68,8 +77,8 @@ const toggleFavorite = () => favoritesStore.toggle(props.product.id);
 const isFavorite = () => favoritesStore.items.includes(props.product.id);
 
 const addToCart = () => {
-    for (let i = 0; i < quantity.value; i++) {
-        cartStore.add(props.product);
+    for (let i = 0; i < Math.min(quantity.value, availableStock()); i++) {
+        cartStore.add({ ...props.product, variantId: selectedVariant()?.id ?? null, variantName: selectedVariant()?.name, size: selectedVariant()?.size, color: selectedVariant()?.color, price: currentPrice(), stock: selectedVariant()?.stock ?? props.product.stock });
     }
 
     addedToCart.value = true;
@@ -118,10 +127,23 @@ const addToCart = () => {
                         <h1 class="title">{{ product.title }}</h1>
 
                         <div class="price-block">
-                            <div class="price">{{ product.price.toLocaleString() }} ₽</div>
+                            <div class="price">{{ currentPrice().toLocaleString() }} ₽</div>
                             <div v-if="product.old_price" class="old-price">
                                 {{ product.old_price.toLocaleString() }} ₽
                             </div>
+                        </div>
+
+                        <div v-if="product.variants?.length" class="params">
+                            <label for="variant-choice"><strong>Размер / цвет:</strong></label>
+                            <select id="variant-choice" v-model.number="selectedVariantId">
+                                <option v-for="variant in product.variants" :key="variant.id" :value="variant.id" :disabled="variant.stock !== null && Number(variant.stock) < 1">
+                                    {{ [variant.size, variant.color, variant.name].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(' / ') || 'Вариант' }} — {{ Number(variant.price).toLocaleString() }} ₽{{ variant.stock !== null && Number(variant.stock) < 1 ? ' (нет в наличии)' : '' }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div v-if="product.stock !== null && product.stock !== undefined" class="stock-status">
+                            {{ Number(product.stock) > 0 ? `В наличии: ${Math.floor(Number(product.stock))}` : 'Нет в наличии' }}
                         </div>
 
                         <div class="params">
@@ -147,6 +169,7 @@ const addToCart = () => {
                                     :value="quantity"
                                     @input="handleQuantityInput"
                                     min="1"
+                                    :max="availableStock() === Infinity ? undefined : availableStock()"
                                 />
                                 <button
                                     class="quantity-btn"
@@ -157,7 +180,7 @@ const addToCart = () => {
                             </div>
                         </div>
 
-                        <button @click="addToCart" class="add-btn" :class="{ added: addedToCart }">
+                        <button @click="addToCart" class="add-btn" :class="{ added: addedToCart }" :disabled="availableStock() < 1">
                             {{ addedToCart ? '✓ Добавлено в корзину!' : '🛒 Добавить в корзину' }}
                         </button>
 

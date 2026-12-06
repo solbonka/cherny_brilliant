@@ -3,248 +3,129 @@
 namespace App\Http\Controllers\web;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendTelegramOrderNotification;
 use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\SiteSetting;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
-use Inertia\Inertia;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
-    public function index()
-    {
-        $orders = Order::latest()
-            ->paginate(20)
-            ->through(function ($order) {
-                return [
-                    'id' => $order->id,
-                    'phone' => $order->phone,
-                    'status' => $order->status,
-                    'total_price' => number_format($order->total_price, 0, '', ' '),
-                    'total_items' => $order->total_items,
-                    'items' => $order->items,
-                    'created_at' => $order->created_at->format('d.m.Y H:i'),
-                    'updated_at' => $order->updated_at->format('d.m.Y H:i'),
-                ];
-            });
-
-        return Inertia::render('Orders', [
-            'orders' => $orders,
-            'stats' => [
-                'total' => Order::count(),
-                'new' => Order::where('status', 'new')->count(),
-                'processing' => Order::where('status', 'processing')->count(),
-                'completed' => Order::where('status', 'completed')->count(),
-                'cancelled' => Order::where('status', 'cancelled')->count(),
-            ],
-        ]);
-    }
-
     public function store(Request $request)
     {
         $data = $request->validate([
-            'phone' => 'required|string|size:11',
+            'phone' => ['required', 'string', 'regex:/^7\d{10}$/'],
+            'address_id' => ['nullable', 'integer'],
             'items' => 'required|array|min:1',
-            'items.*.id' => 'required|integer',
-            'items.*.title' => 'required|string',
-            'items.*.price' => 'required|numeric',
-            'items.*.old_price' => 'nullable|numeric',
-            'items.*.quantity' => 'required|integer|min:1',
-            'items.*.image' => 'required|url',
-            'total_price' => 'required|numeric|min:1',
-            'total_items' => 'required|integer|min:1',
+            'items.*.id' => 'required|integer|exists:products,id',
+            'items.*.variant_id' => 'nullable|integer|exists:product_variants,id',
+            'items.*.price' => 'required|numeric|min:0',
+            'items.*.quantity' => 'required|integer|min:1|max:99',
         ]);
 
-        $items = collect($data['items'])->map(function ($item) {
+        $data['items'] = collect($data['items'])
+            ->groupBy(fn (array $item): string => $item['id'].':'.($item['variant_id'] ?? ''))
+            ->map(fn ($items): array => [
+                ...$items->first(),
+                'quantity' => $items->sum('quantity'),
+            ])
+            ->values()
+            ->all();
+
+        $products = Product::query()
+            ->with('images')
+            ->where('is_published', true)
+            ->whereIn('id', collect($data['items'])->pluck('id'))
+            ->get()
+            ->keyBy('id');
+
+        $variants = ProductVariant::query()
+            ->whereIn('id', collect($data['items'])->pluck('variant_id')->filter()->unique())
+            ->get()
+            ->keyBy('id');
+
+        $items = collect($data['items'])->map(function ($item) use ($products, $variants) {
+            $product = $products->get($item['id']);
+            if (! $product) {
+                throw ValidationException::withMessages([
+                    'items' => 'Один из товаров больше не опубликован в магазине. Обновите корзину.',
+                ]);
+            }
+
+            $variant = ! empty($item['variant_id']) ? $variants->get((int) $item['variant_id']) : null;
+            if (! empty($item['variant_id']) && (! $variant || $variant->product_id !== $product->id)) {
+                throw ValidationException::withMessages(['items' => 'Выбранный вариант товара недоступен. Обновите корзину.']);
+            }
+            $currentPrice = (int) round((float) ($variant?->price ?? $product->price));
+
+            if ((int) round((float) $item['price']) !== $currentPrice) {
+                throw ValidationException::withMessages([
+                    'items' => 'Цена одного из товаров изменилась. Обновите корзину и проверьте сумму заказа.',
+                ]);
+            }
+
+            $availableStock = $variant?->stock ?? $product->stock;
+            if ($availableStock !== null && (int) $item['quantity'] > (float) $availableStock) {
+                throw ValidationException::withMessages([
+                    'items' => "Недостаточно остатка товара «{$product->title}». Обновите количество в корзине.",
+                ]);
+            }
+
             return [
-                'id' => (int) $item['id'],
-                'title' => $item['title'],
-                'price' => (int) round((float) $item['price']),
-                'old_price' => $item['old_price'] ? (int) round((float) $item['old_price']) : null,
+                'id' => $product->id,
+                'title' => $product->title,
+                'variant_id' => $variant?->id,
+                'variant_name' => $variant?->name,
+                'size' => $variant?->size,
+                'color' => $variant?->color,
+                'price' => $currentPrice,
+                'old_price' => $product->old_price ? (int) round((float) $product->old_price) : null,
                 'quantity' => (int) $item['quantity'],
-                'image' => $item['image'],
+                'image' => $product->images->first()?->thumbnail_url ?? '/images/placeholder.jpg',
             ];
         })->toArray();
 
-        $totalPrice = (int) round((float) $data['total_price']);
+        collect($items)->groupBy('id')->each(function ($productItems, int $productId) use ($products): void {
+            $product = $products->get($productId);
 
-        // Защита от подмены цены
-        $calculatedTotal = collect($items)->sum(fn ($item) => $item['price'] * $item['quantity']);
+            if ($product?->stock !== null && $productItems->sum('quantity') > (float) $product->stock) {
+                throw ValidationException::withMessages([
+                    'items' => "Недостаточно общего остатка товара «{$product->title}». Обновите количество в корзине.",
+                ]);
+            }
+        });
 
-        if ($calculatedTotal !== $totalPrice) {
-            return response()->json([
-                'errors' => ['total_price' => ['Неверная сумма заказа']],
-            ], 422);
+        $totalPrice = collect($items)->sum(fn ($item) => $item['price'] * $item['quantity']);
+        $totalItems = collect($items)->sum('quantity');
+        $address = null;
+
+        if (filled($data['address_id'] ?? null)) {
+            if (! SiteSetting::bool('customer_addresses_enabled', false)) {
+                throw ValidationException::withMessages(['address_id' => 'Сохранённые адреса сейчас отключены.']);
+            }
+
+            $address = $request->user()?->addresses()->find($data['address_id']);
+            if (! $address) {
+                throw ValidationException::withMessages(['address_id' => 'Выберите адрес из вашего кабинета.']);
+            }
         }
 
         $order = Order::create([
+            'user_id' => $request->user()?->id,
             'phone' => $data['phone'],
+            'delivery_address' => $address?->only('label', 'recipient_name', 'phone', 'city', 'street', 'house', 'apartment', 'postal_code', 'comment'),
             'items' => $items,
             'total_price' => $totalPrice,
-            'total_items' => (int) $data['total_items'],
+            'total_items' => $totalItems,
             'status' => 'new',
         ]);
 
-        // ✅ ИСПРАВЛЕНИЕ: Используем env() правильно
-        $botToken = config('services.telegram.bot_token');
-        $chatId = config('services.telegram.admin_chat_id');
-
-        if ($botToken && $chatId) {
-            $itemsText = collect($items)
-                ->map(fn ($item) => "• {$item['title']} — {$item['quantity']} шт. × ".number_format($item['price'], 0, '', ' ').' ₽')
-                ->join("\n");
-
-            $message = "🛍 Новый заказ #{$order->id}\n\n".
-                "📞 Телефон: +{$data['phone']}\n".
-                '💰 Сумма: '.number_format($totalPrice, 0, '', ' ')." ₽\n\n".
-                "📦 Товары:\n{$itemsText}\n\n".
-                '🕐 '.now()->format('d.m.Y H:i');
-
-            try {
-                $response = Http::timeout(5)->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
-                    'chat_id' => $chatId,
-                    'text' => $message,
-                    'parse_mode' => 'HTML',
-                ]);
-
-                if (! $response->successful()) {
-                    Log::error('Telegram notification failed', [
-                        'order_id' => $order->id,
-                        'status' => $response->status(),
-                        'body' => $response->body(),
-                    ]);
-                }
-            } catch (\Exception $e) {
-                Log::error('Telegram exception', [
-                    'order_id' => $order->id,
-                    'message' => $e->getMessage(),
-                ]);
-            }
+        if (config('services.telegram.token') && config('services.telegram.admin_chat_id')) {
+            SendTelegramOrderNotification::dispatch($order->id)->afterCommit();
         }
 
         return back();
-    }
-
-    /**
-     * Обновление статуса заказа
-     */
-    public function update(Request $request, Order $order)
-    {
-        $request->validate([
-            'status' => 'required|in:new,processing,completed,cancelled',
-        ]);
-
-        $oldStatus = $order->status;
-        $newStatus = $request->status;
-
-        $order->update([
-            'status' => $newStatus,
-        ]);
-
-        // Отправка уведомления в Telegram при изменении статуса
-        $botToken = config('services.telegram.bot_token');
-        $chatId = config('services.telegram.admin_chat_id');
-
-        if ($botToken && $chatId && $oldStatus !== $newStatus) {
-            $statusLabels = [
-                'new' => '🆕 Новый',
-                'processing' => '🔄 В обработке',
-                'completed' => '✅ Завершен',
-                'cancelled' => '❌ Отменен',
-            ];
-
-            $message = "🔄 Статус заказа обновлен\n\n".
-                "📦 Заказ #{$order->id}\n".
-                "📞 Телефон: +{$order->phone}\n".
-                '💰 Сумма: '.number_format($order->total_price, 0, '', ' ')." ₽\n".
-                "📊 Статус: {$statusLabels[$oldStatus]} → {$statusLabels[$newStatus]}\n\n".
-                '🕐 '.now()->format('d.m.Y H:i');
-
-            try {
-                $response = Http::timeout(5)->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
-                    'chat_id' => $chatId,
-                    'text' => $message,
-                    'parse_mode' => 'HTML',
-                ]);
-
-                if (! $response->successful()) {
-                    Log::error('Telegram status notification failed', [
-                        'order_id' => $order->id,
-                        'status' => $response->status(),
-                        'body' => $response->body(),
-                    ]);
-                }
-            } catch (\Exception $e) {
-                Log::error('Telegram status exception', [
-                    'order_id' => $order->id,
-                    'message' => $e->getMessage(),
-                ]);
-            }
-        }
-
-        return redirect()->route('orders.index')->with('success', 'Статус заказа обновлен');
-    }
-
-    /**
-     * Удаление заказа
-     */
-    public function destroy(Order $order)
-    {
-        $orderId = $order->id;
-        $orderPhone = $order->phone;
-        $orderTotal = $order->total_price;
-
-        $order->delete();
-
-        // Отправка уведомления в Telegram об удалении заказа
-        $botToken = config('services.telegram.bot_token');
-        $chatId = config('services.telegram.admin_chat_id');
-
-        if ($botToken && $chatId) {
-            $message = "🗑 Заказ удален\n\n".
-                "📦 Заказ #{$orderId}\n".
-                "📞 Телефон: +{$orderPhone}\n".
-                '💰 Сумма: '.number_format($orderTotal, 0, '', ' ')." ₽\n\n".
-                '🕐 '.now()->format('d.m.Y H:i');
-
-            try {
-                $response = Http::timeout(5)->post("https://api.telegram.org/bot{$botToken}/sendMessage", [
-                    'chat_id' => $chatId,
-                    'text' => $message,
-                    'parse_mode' => 'HTML',
-                ]);
-
-                if (! $response->successful()) {
-                    Log::error('Telegram delete notification failed', [
-                        'order_id' => $orderId,
-                        'status' => $response->status(),
-                        'body' => $response->body(),
-                    ]);
-                }
-            } catch (\Exception $e) {
-                Log::error('Telegram delete exception', [
-                    'order_id' => $orderId,
-                    'message' => $e->getMessage(),
-                ]);
-            }
-        }
-
-        return redirect()->route('orders.index')->with('success', 'Заказ удален');
-    }
-
-    /**
-     * Получение статистики по заказам (для API, если нужно)
-     */
-    public function stats()
-    {
-        return response()->json([
-            'total' => Order::count(),
-            'new' => Order::where('status', 'new')->count(),
-            'processing' => Order::where('status', 'processing')->count(),
-            'completed' => Order::where('status', 'completed')->count(),
-            'cancelled' => Order::where('status', 'cancelled')->count(),
-            'total_revenue' => Order::where('status', 'completed')->sum('total_price'),
-            'average_order_value' => Order::where('status', 'completed')->avg('total_price'),
-        ]);
     }
 }

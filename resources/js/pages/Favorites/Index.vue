@@ -23,7 +23,7 @@
                         <Link :href="`/catalog/${product.id}`" class="product-card-link">
                             <div class="product-image">
                                 <img
-                                    :src="product.images.find(i => i.is_main)?.url || product.images[0]?.url || '/placeholder.jpg'"
+                                    :src="product.image || product.images?.find(i => i.is_main)?.thumbnail_url || product.images?.[0]?.thumbnail_url || product.images?.find(i => i.is_main)?.url || product.images?.[0]?.url || '/placeholder.jpg'"
                                     :alt="product.title"
                                 />
                                 <button
@@ -113,17 +113,22 @@ interface Product {
     description: string | null;
     price: number;
     old_price: number | null;
-    images: { url: string; is_main: boolean }[];
+    image?: string | null;
+    images?: { url: string; thumbnail_url?: string; is_main: boolean }[];
 }
 
 const props = withDefaults(defineProps<{
     products?: Product[];
+    favoriteProductIds?: number[];
 }>(), {
-    products: () => []
+    products: () => [],
+    favoriteProductIds: () => [],
 });
 
 const favoritesStore = useFavoritesStore();
 const cartStore = useCartStore(); // ✅ Инициализация store корзины
+const products = ref<Product[]>(props.products);
+favoritesStore.items = [...new Set([...favoritesStore.items, ...props.favoriteProductIds])];
 
 // ✅ Хранилище количества для каждого товара
 const quantities = ref<Map<number, number>>(new Map());
@@ -156,10 +161,36 @@ const setQuantity = (productId: number, event: Event) => {
 
 // Вычисляемое свойство для фильтрации избранных товаров
 const favoriteProducts = computed(() => {
-    return (props.products || []).filter(product =>
+    return products.value.filter(product =>
         favoritesStore.items.includes(product.id)
     );
 });
+
+const loadFavoriteProducts = async (): Promise<void> => {
+    const ids = favoritesStore.items;
+    const loadedProducts: Product[] = [];
+
+    try {
+        for (let offset = 0; offset < ids.length; offset += 100) {
+            const items = ids.slice(offset, offset + 100).map(id => `${id}:`).join(',');
+            const response = await fetch(`/api/cart/quote?items=${encodeURIComponent(items)}`);
+
+            if (!response.ok) {
+                return;
+            }
+
+            const result = await response.json();
+            loadedProducts.push(...result.products.map((product: Product) => ({
+                ...product,
+                images: product.image ? [{ url: product.image, thumbnail_url: product.image, is_main: true }] : [],
+            })));
+        }
+    } catch {
+        return;
+    }
+
+    products.value = loadedProducts;
+};
 
 const removeFavorite = (productId: number): void => {
     favoritesStore.toggle(productId);
@@ -182,9 +213,10 @@ const addToCart = (product: Product, event: Event): void => {
     setTimeout(() => addedToCart.value = false, 2000);
 };
 
-onMounted(() => {
+onMounted(async () => {
     favoritesStore.load();
     cartStore.load(); // ✅ Загружаем корзину
+    await loadFavoriteProducts();
 });
 </script>
 

@@ -80,12 +80,14 @@ class UserResource extends Resource
                 Tables\Columns\TextColumn::make('email')
                     ->label('Электронная почта')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->hiddenFrom('md'),
 
                 Tables\Columns\TextColumn::make('email_verified_at')
                     ->label('Email подтверждён')
                     ->dateTime('d.m.Y H:i')
-                    ->sortable(),
+                    ->sortable()
+                    ->hiddenFrom('md'),
 
                 Tables\Columns\IconColumn::make('two_factor_confirmed_at')
                     ->label('2FA')
@@ -93,12 +95,14 @@ class UserResource extends Resource
                     ->trueIcon('heroicon-o-shield-check')
                     ->falseIcon('heroicon-o-shield-exclamation')
                     ->trueColor('success')
-                    ->falseColor('gray'),
+                    ->falseColor('gray')
+                    ->hiddenFrom('md'),
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('Зарегистрирован')
                     ->dateTime('d.m.Y H:i')
-                    ->sortable(),
+                    ->sortable()
+                    ->hiddenFrom('md'),
             ])
             ->filters([
                 Tables\Filters\TernaryFilter::make('two_factor_confirmed_at')

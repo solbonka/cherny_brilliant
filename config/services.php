@@ -39,4 +39,10 @@ return [
         'token' => env('TELEGRAM_BOT_TOKEN'),
         'admin_chat_id' => env('TELEGRAM_CHAT_ID'),
     ],
+
+    'onec' => [
+        'url' => env('ONEC_ODATA_URL', 'https://1cfresh.com/a/sbm/2652730/odata/standard.odata/'),
+        'username' => env('ONEC_ODATA_USERNAME'),
+        'password' => env('ONEC_ODATA_PASSWORD'),
+    ],
 ];

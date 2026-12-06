@@ -33,8 +33,21 @@ RUN mkdir -p $NVM_DIR && \
     ln -sf $NVM_DIR/versions/node/v$NODE_VERSION/bin/npm /usr/local/bin/npm && \
     ln -sf $NVM_DIR/versions/node/v$NODE_VERSION/bin/npx /usr/local/bin/npx
 
-# Установка и включение Imagick через PECL
-RUN pecl install imagick && docker-php-ext-enable imagick
+# Установка и включение Imagick через PECL.
+# Фиксируем проверенную версию для PHP 8.4 и повторяем загрузку,
+# если PECL/CDN вернул повреждённый архив.
+RUN set -eux; \
+    installed=0; \
+    for attempt in 1 2 3; do \
+        pecl clear-cache || true; \
+        if pecl install imagick-3.8.0; then \
+            installed=1; \
+            break; \
+        fi; \
+        if [ "$attempt" -lt 3 ]; then sleep "$((attempt * 5))"; fi; \
+    done; \
+    test "$installed" -eq 1; \
+    docker-php-ext-enable imagick
 
 # Разрешаем работу с PDF в ImageMagick
 RUN mkdir -p /etc/ImageMagick-6/ /etc/ImageMagick-7/ && \
@@ -49,7 +62,7 @@ RUN pecl install xdebug && docker-php-ext-enable xdebug && \
         --with-freetype \
         --with-jpeg \
         --with-xpm && \
-    docker-php-ext-install -j$(nproc) gd intl zip pgsql pdo_pgsql exif sockets bcmath && \
+    docker-php-ext-install -j$(nproc) gd intl zip pgsql pdo_pgsql exif sockets bcmath pcntl && \
     docker-php-ext-enable sockets
 
 # Установка Composer через официальный образ (надёжнее и быстрее)

@@ -9,7 +9,14 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
-    protected $fillable = ['name', 'parent_id'];
+    protected $fillable = ['name', 'shop_name', 'parent_id', 'onec_ref', 'is_visible'];
+
+    protected $casts = ['is_visible' => 'boolean'];
+
+    public function getNameAttribute($value): ?string
+    {
+        return $this->shop_name ?: $value;
+    }
 
     // Дочерние категории
     public function children(): HasMany

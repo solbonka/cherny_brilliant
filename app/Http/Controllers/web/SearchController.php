@@ -5,7 +5,6 @@ namespace App\Http\Controllers\web;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class SearchController extends Controller
 {
@@ -18,9 +17,14 @@ class SearchController extends Controller
         }
 
         $products = Product::with(['images' => fn ($q) => $q->orderBy('sort_order')])
-            ->where('title', 'LIKE', "%{$query}%")
-            ->orWhere('description', 'LIKE', "%{$query}%")
-            ->select('id', 'title', 'price', 'old_price')
+            ->where('is_published', true)
+            ->where(function ($queryBuilder) use ($query): void {
+                $queryBuilder->where('title', 'LIKE', "%{$query}%")
+                    ->orWhere('shop_title', 'LIKE', "%{$query}%")
+                    ->orWhere('description', 'LIKE', "%{$query}%")
+                    ->orWhere('shop_description', 'LIKE', "%{$query}%");
+            })
+            ->select('id', 'title', 'shop_title', 'description', 'shop_description', 'price', 'old_price')
             ->limit(15)
             ->get();
 
@@ -32,10 +36,7 @@ class SearchController extends Controller
                 'title' => $product->title,
                 'price' => (int) $product->price,
                 'old_price' => $product->old_price ? (int) $product->old_price : null,
-                'image' => $firstImage
-                    ? Storage::url($firstImage->path)           // ← если у тебя поле path
-                    // ? asset('storage/' . $firstImage->image) // ← если поле называется image
-                    : '/images/placeholder.jpg',
+                'image' => $firstImage?->thumbnail_url ?? '/images/placeholder.jpg',
                 // Если потом добавишь slug — просто добавь сюда
             ];
         });

@@ -14,7 +14,7 @@
                 </h2>
                 <div class="w-24 h-1 bg-white mx-auto mb-8"></div>
                 <p class="text-xl text-gray-400 max-w-2xl mx-auto">
-                    Посетите наш салон и убедитесь в качестве нашей продукции
+                    Адрес, режим работы и способы связи с салоном в Улан-Удэ.
                 </p>
             </div>
 
@@ -166,13 +166,13 @@ export default defineComponent({
             if (typeof window.ymaps !== 'undefined') {
                 window.ymaps.ready(() => {
                     const map = new window.ymaps.Map('yandex-map', {
-                        center: [51.824735, 107.592533],
+                        center: [51.824399, 107.592418],
                         zoom: 17,
                         controls: ['zoomControl', 'fullscreenControl']
                     });
 
-                    const placemark = new window.ymaps.Placemark([51.824735, 107.592533], {
-                        balloonContent: '<strong>Наш салон</strong><br>ул. Балтахинова, 36<br>Ежедневно: 10:00 - 20:00',
+                    const placemark = new window.ymaps.Placemark([51.824399, 107.592418], {
+                        balloonContent: '<strong>Чёрный бриллиант</strong><br>ул. Балтахинова, 36<br><a href="https://yandex.ru/maps/org/chyorny_brilliant/193474202727/?from=api-maps&ll=107.592418%2C51.824399&utm_source=api-maps&z=14" target="_blank" rel="noopener noreferrer">Открыть карточку организации</a>',
                         hintContent: 'ул. Балтахинова, 36'
                     }, {
                         preset: 'islands#blackDotIcon'

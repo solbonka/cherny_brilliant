@@ -12,9 +12,12 @@ interface Category {
     name: string;
     parent_id: number | null;
     children?: Category[];
+    children_recursive?: Category[];
 }
 
 interface AppPageProps extends PageProps {
+    auth?: { user?: { id: number; name: string; email: string } | null };
+    customerFavoriteIds?: number[];
     categories: {
         id: number;
         name: string;
@@ -88,15 +91,30 @@ const toggleSearch = () => {
 
 const favoritesCount = computed(() => favoritesStore.count);
 const cartCount = computed(() => cartStore.totalItems);
+const logout = () => {
+    isSidebarOpen.value = false;
+    router.post('/logout');
+};
 
 const page = usePage<AppPageProps>();
 
-const categories = ref<Category[]>(
-    page.props.categories.map((cat) => ({
-        ...cat,
-        children: cat.children_recursive ?? [],
-    })),
-);
+const syncAccountFavorites = () => {
+    const customer = page.props.auth?.user;
+    if (customer) {
+        favoritesStore.connectAccount(customer.id, page.props.customerFavoriteIds ?? []);
+    } else {
+        favoritesStore.disconnectAccount();
+    }
+};
+
+watch(() => page.props.auth?.user?.id, syncAccountFavorites, { immediate: true });
+
+const normalizeCategory = (category: Category): Category => ({
+    ...category,
+    children: (category.children ?? category.children_recursive ?? []).map(normalizeCategory),
+});
+
+const categories = ref<Category[]>(page.props.categories.map(normalizeCategory));
 
 const isHomePage = computed(
     () =>
@@ -121,6 +139,11 @@ const toggleCatalog = () => {
         sessionStorage.setItem('keepCatalogOpen', 'true');
         router.visit('/catalog', { preserveScroll: true });
     }
+};
+
+const closeCatalogAfterSelection = () => {
+    isSidebarOpen.value = false;
+    isCatalogOpen.value = false;
 };
 
 const navigateToSection = (id: string) => {
@@ -151,6 +174,7 @@ const handleStorage = (e: StorageEvent) => {
 
 onMounted(() => {
     favoritesStore.load();
+    syncAccountFavorites();
     cartStore.load();
 
     if (sessionStorage.getItem('keepSidebarOpen') === 'true') {
@@ -272,6 +296,18 @@ onUnmounted(() => {
                     <span v-if="favoritesCount > 0" class="badge">{{
                         favoritesCount
                     }}</span>
+                </Link>
+
+                <Link
+                    :href="page.props.auth?.user ? '/account' : '/login'"
+                    class="icon-btn account-icon"
+                    :aria-label="page.props.auth?.user ? 'Личный кабинет' : 'Войти'"
+                    :title="page.props.auth?.user ? 'Личный кабинет' : 'Войти'"
+                >
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2" />
+                        <path d="M4 21c0-4.1 3.2-7 8-7s8 2.9 8 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
                 </Link>
 
                 <!-- Cart ✅ ОБНОВЛЕНО -->
@@ -410,11 +446,15 @@ onUnmounted(() => {
                         v-for="c in categories"
                         :key="c.id"
                         :category="c"
+                        @select="closeCatalogAfterSelection"
                     />
                 </div>
             </div>
             <a @click="navigateToSection('collection')" class="sidebar-link"
                 >Коллекция</a
+            >
+            <Link href="/news" @click="isSidebarOpen = false" class="sidebar-link"
+                >Новости и акции</Link
             >
             <a @click="navigateToSection('about')" class="sidebar-link"
                 >О салоне</a
@@ -442,6 +482,16 @@ onUnmounted(() => {
                     cartCount
                 }}</span>
             </Link>
+            <Link
+                :href="page.props.auth?.user ? '/account' : '/login'"
+                @click="isSidebarOpen = false"
+                class="sidebar-link"
+            >
+                {{ page.props.auth?.user ? 'Личный кабинет' : 'Войти' }}
+            </Link>
+            <button v-if="page.props.auth?.user" type="button" class="sidebar-link" @click="logout">
+                Выйти
+            </button>
         </nav>
     </aside>
 </template>

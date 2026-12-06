@@ -6,7 +6,6 @@ use App\Filament\Resources\ProductResource\Pages;
 use App\Models\Category;
 use App\Models\Product;
 use Filament\Forms;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Form;
 use Filament\Forms\Get;
 use Filament\Forms\Set;
@@ -37,21 +36,59 @@ class ProductResource extends Resource
                     ->schema([
                         Forms\Components\Select::make('category_id')
                             ->label('Категория')
-                            ->options(Category::all()->pluck('name', 'id'))
+                            ->options(fn (): array => Category::query()
+                                ->get()
+                                ->mapWithKeys(fn (Category $category): array => [$category->id => $category->name])
+                                ->all())
                             ->searchable()
+                            ->preload()
                             ->nullable()
                             ->columnSpanFull(),
 
                         Forms\Components\TextInput::make('title')
-                            ->label('Название')
+                            ->label('Базовое название')
                             ->required()
                             ->maxLength(255)
+                            ->visible(fn (?Product $record): bool => blank($record?->onec_ref))
+                            ->columnSpanFull(),
+
+                        Forms\Components\Placeholder::make('onec_title')
+                            ->label('Название из 1С')
+                            ->content(fn (?Product $record): string => (string) ($record?->getRawOriginal('title') ?: '—'))
+                            ->visible(fn (?Product $record): bool => filled($record?->onec_ref))
+                            ->columnSpanFull(),
+
+                        Forms\Components\TextInput::make('shop_title')
+                            ->label('Название в магазине')
+                            ->nullable()
+                            ->maxLength(255)
+                            ->helperText('Оставьте пустым, чтобы использовать название из источника.')
                             ->columnSpanFull(),
 
                         Forms\Components\Textarea::make('description')
-                            ->label('Описание')
+                            ->label('Базовое описание')
                             ->columnSpanFull()
-                            ->rows(4),
+                            ->rows(4)
+                            ->visible(fn (?Product $record): bool => blank($record?->onec_ref)),
+
+                        Forms\Components\Placeholder::make('onec_description')
+                            ->label('Описание из 1С')
+                            ->content(fn (?Product $record): string => (string) ($record?->getRawOriginal('description') ?: '—'))
+                            ->visible(fn (?Product $record): bool => filled($record?->onec_ref))
+                            ->columnSpanFull(),
+
+                        Forms\Components\Textarea::make('shop_description')
+                            ->label('Описание в магазине')
+                            ->nullable()
+                            ->columnSpanFull()
+                            ->rows(4)
+                            ->helperText('Оставьте пустым, чтобы использовать описание из источника.'),
+
+                        Forms\Components\Toggle::make('is_published')
+                            ->label('Опубликован в магазине')
+                            ->helperText('Выключите, чтобы скрыть товар из каталога и поиска.')
+                            ->default(true)
+                            ->columnSpanFull(),
                     ])
                     ->columns(2),
 
@@ -66,10 +103,12 @@ class ProductResource extends Resource
                             ->live()
                             ->afterStateUpdated(function (Get $get, Set $set, $state) {
                                 $oldPrice = $get('old_price');
-                                if ($oldPrice && $oldPrice < $state) {
+                                if ($oldPrice && (float) $oldPrice < (float) $state) {
                                     $set('old_price', null);
                                 }
-                            }),
+                            })
+                            ->disabled(fn (?Product $record): bool => filled($record?->onec_ref))
+                            ->dehydrated(fn (?Product $record): bool => blank($record?->onec_ref)),
 
                         Forms\Components\TextInput::make('old_price')
                             ->label('Старая цена')
@@ -79,10 +118,11 @@ class ProductResource extends Resource
                             ->live()
                             ->afterStateUpdated(function (Get $get, Set $set, $state) {
                                 $price = $get('price');
-                                if ($state && $state < $price) {
-                                    $set('price', $state);
+                                if ($state && (float) $state < (float) $price) {
+                                    $set('old_price', null);
                                 }
-                            }),
+                            })
+                            ->helperText('Старая цена задаётся в магазине и не меняется при синхронизации с 1С.'),
                     ])
                     ->columns(2),
 
@@ -99,72 +139,218 @@ class ProductResource extends Resource
                         Forms\Components\TextInput::make('material')
                             ->label('Материал')
                             ->nullable(),
+
+                        Forms\Components\TextInput::make('stock')
+                            ->label('Остаток из 1С')
+                            ->numeric()
+                            ->disabled()
+                            ->dehydrated(false),
                     ])
                     ->columns(3),
 
                 Forms\Components\Section::make('Изображения')
                     ->schema([
-                        FileUpload::make('images')
+                        Forms\Components\Repeater::make('images')
                             ->label('Изображения')
-                            ->disk('public')
-                            ->directory('products')
-                            ->multiple()
-                            ->maxFiles(10)
-                            ->preserveFilenames()
-                            ->image()
-                            ->imageEditor()
+                            ->relationship()
+                            ->schema([
+                                Forms\Components\FileUpload::make('path')
+                                    ->label('Файл')
+                                    ->disk('public')
+                                    ->directory('products')
+                                    ->image()
+                                    ->required(),
+                                Forms\Components\Toggle::make('is_main')
+                                    ->label('Основное изображение')
+                                    ->default(false),
+                            ])
+                            ->maxItems(10)
+                            ->orderColumn('sort_order')
                             ->reorderable()
-                            ->helperText('Загрузите до 10 изображений. Первое будет основным.'),
+                            ->helperText('Загрузите до 10 изображений и перетащите их, чтобы изменить порядок.'),
                     ]),
+
+                Forms\Components\Section::make('Варианты и остатки из 1С')
+                    ->description('Размеры, цены и остатки синхронизируются из 1С и доступны только для просмотра.')
+                    ->schema([
+                        Forms\Components\Placeholder::make('variants_summary')
+                            ->label('Размер · цена · остаток')
+                            ->content(fn (?Product $record): string => $record
+                                ? $record->variants()->get()->map(function ($variant): string {
+                                    $label = $variant->name ?: trim(implode(' / ', array_filter([$variant->size, $variant->color]))) ?: 'Вариант';
+
+                                    return $label.' — '.number_format((float) $variant->price, 0, '', ' ').' ₽ · '.rtrim(rtrim(number_format((float) $variant->stock, 3, '.', ' '), '0'), '.').' шт.';
+                                })->implode("\n") ?: 'Варианты пока не загружены.'
+                                : 'Варианты появятся после загрузки из 1С.')
+                            ->columnSpanFull(),
+                    ])
+                    ->visible(fn (?Product $record): bool => filled($record?->onec_ref)),
             ]);
     }
 
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('images'))
             ->columns([
                 Tables\Columns\TextColumn::make('title')
                     ->label('Название')
-                    ->searchable()
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(function (Builder $query) use ($search): void {
+                        $query->where('title', 'like', "%{$search}%")
+                            ->orWhere('shop_title', 'like', "%{$search}%");
+                    }))
                     ->sortable()
-                    ->limit(50),
+                    ->wrap()
+                    ->width('30%')
+                    ->limit(56),
 
                 Tables\Columns\TextColumn::make('category.name')
                     ->label('Категория')
                     ->searchable()
-                    ->sortable(),
+                    ->sortable()
+                    ->wrap()
+                    ->hiddenFrom('md')
+                    ->limit(36)
+                    ->width('24%'),
 
                 Tables\Columns\TextColumn::make('price')
                     ->label('Цена')
                     ->formatStateUsing(fn ($state) => number_format($state, 0, '', ' ').' руб.')
                     ->sortable(),
 
+                Tables\Columns\TextColumn::make('variants_count')
+                    ->label('Варианты')
+                    ->counts('variants')
+                    ->badge()
+                    ->color('gray')
+                    ->hiddenFrom('lg')
+                    ->toggleable(),
+
+                Tables\Columns\TextColumn::make('stock')
+                    ->label('Остаток')
+                    ->badge()
+                    ->numeric(decimalPlaces: 3)
+                    ->sortable()
+                    ->color(fn ($state): string => $state === null ? 'gray' : ((float) $state > 0 ? 'success' : 'danger')),
+
+                Tables\Columns\ToggleColumn::make('is_published')
+                    ->label('В магазине'),
+
                 Tables\Columns\TextColumn::make('old_price')
                     ->label('Старая цена')
                     ->formatStateUsing(fn ($state) => $state ? number_format($state, 0, '', ' ').' руб.' : '—')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('images_count')
                     ->label('Фото')
                     ->counts('images')
                     ->badge()
-                    ->color('primary'),
+                    ->color('primary')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
+                Tables\Columns\TextColumn::make('onec_ref')
+                    ->label('Источник')
+                    ->state(fn (Product $record): string => $record->onec_ref ? '1С' : 'Вручную')
+                    ->badge()
+                    ->color(fn (Product $record): string => $record->onec_ref ? 'info' : 'gray')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('created_at')
                     ->label('Создан')
                     ->dateTime('d.m.Y H:i')
-                    ->sortable(),
+                    ->sortable()
+                    ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
                 Tables\Filters\SelectFilter::make('category')
-                    ->relationship('category', 'name')
-                    ->label('Категория'),
+                    ->label('Категория')
+                    ->options(fn (): array => self::categoryFilterOptions())
+                    ->searchable()
+                    ->preload()
+                    ->query(fn (Builder $query, array $data): Builder => filled($data['value'] ?? null)
+                        ? $query->whereIn('category_id', self::categoryAndDescendantIds((int) $data['value']))
+                        : $query),
+                Tables\Filters\SelectFilter::make('publication')
+                    ->label('Публикация')
+                    ->options(['published' => 'Опубликованные', 'hidden' => 'Скрытые'])
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        'published' => $query->where('is_published', true),
+                        'hidden' => $query->where('is_published', false),
+                        default => $query,
+                    }),
+                Tables\Filters\SelectFilter::make('source')
+                    ->label('Источник')
+                    ->options(['onec' => 'Из 1С', 'manual' => 'Добавлен вручную'])
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        'onec' => $query->whereNotNull('onec_ref'),
+                        'manual' => $query->whereNull('onec_ref'),
+                        default => $query,
+                    }),
+                Tables\Filters\SelectFilter::make('availability')
+                    ->label('Наличие')
+                    ->options([
+                        'in_stock' => 'Есть остаток',
+                        'out_of_stock' => 'Нет в наличии',
+                        'unknown' => 'Остаток не указан',
+                    ])
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        'in_stock' => $query->where('stock', '>', 0),
+                        'out_of_stock' => $query->whereNotNull('stock')->where('stock', '<=', 0),
+                        'unknown' => $query->whereNull('stock'),
+                        default => $query,
+                    }),
+                Tables\Filters\Filter::make('price_range')
+                    ->label('Цена')
+                    ->form([
+                        Forms\Components\TextInput::make('min')
+                            ->label('От')
+                            ->numeric()
+                            ->prefix('₽'),
+                        Forms\Components\TextInput::make('max')
+                            ->label('До')
+                            ->numeric()
+                            ->prefix('₽'),
+                    ])
+                    ->columns(2)
+                    ->query(fn (Builder $query, array $data): Builder => $query
+                        ->when(filled($data['min'] ?? null), fn (Builder $query) => $query->where('price', '>=', $data['min']))
+                        ->when(filled($data['max'] ?? null), fn (Builder $query) => $query->where('price', '<=', $data['max']))),
+                Tables\Filters\SelectFilter::make('discount')
+                    ->label('Старая цена')
+                    ->options(['with_discount' => 'Есть скидка', 'without_discount' => 'Без скидки'])
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        'with_discount' => $query->whereNotNull('old_price')->whereColumn('old_price', '>', 'price'),
+                        'without_discount' => $query->where(fn (Builder $query) => $query->whereNull('old_price')->orWhereColumn('old_price', '<=', 'price')),
+                        default => $query,
+                    }),
+                Tables\Filters\SelectFilter::make('photos')
+                    ->label('Фотографии')
+                    ->options(['with_photos' => 'С фотографиями', 'without_photos' => 'Без фотографий'])
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        'with_photos' => $query->whereHas('images'),
+                        'without_photos' => $query->whereDoesntHave('images'),
+                        default => $query,
+                    }),
+                Tables\Filters\SelectFilter::make('variants')
+                    ->label('Варианты')
+                    ->options(['with_variants' => 'Есть варианты', 'without_variants' => 'Без вариантов'])
+                    ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
+                        'with_variants' => $query->whereHas('variants'),
+                        'without_variants' => $query->whereDoesntHave('variants'),
+                        default => $query,
+                    }),
             ])
             ->actions([
-                Tables\Actions\ViewAction::make(),
-                Tables\Actions\EditAction::make(),
-                Tables\Actions\DeleteAction::make(),
+                Tables\Actions\EditAction::make()
+                    ->iconButton()
+                    ->tooltip('Редактировать'),
+                Tables\Actions\DeleteAction::make()
+                    ->iconButton()
+                    ->tooltip('Удалить'),
             ])
+            ->defaultSort('updated_at', 'desc')
+            ->paginated([25, 50, 100])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
                     Tables\Actions\DeleteBulkAction::make(),
@@ -191,5 +377,52 @@ class ProductResource extends Resource
         static::addGlobalScope('withImages', function (Builder $builder) {
             $builder->withCount('images');
         });
+    }
+
+    /** @return array<int, string> */
+    private static function categoryFilterOptions(): array
+    {
+        $categories = Category::query()->get(['id', 'name', 'shop_name', 'parent_id']);
+        $byId = $categories->keyBy('id');
+
+        return $categories
+            ->mapWithKeys(function (Category $category) use ($byId): array {
+                $parts = [$category->name];
+                $parentId = $category->parent_id;
+                $visited = [$category->getKey() => true];
+
+                while ($parentId && ! isset($visited[$parentId]) && ($parent = $byId->get($parentId))) {
+                    $visited[$parentId] = true;
+                    $parts[] = $parent->name;
+                    $parentId = $parent->parent_id;
+                }
+
+                return [$category->getKey() => implode(' / ', array_reverse($parts))];
+            })
+            ->all();
+    }
+
+    /** @return array<int, int> */
+    private static function categoryAndDescendantIds(int $categoryId): array
+    {
+        $children = Category::query()
+            ->get(['id', 'parent_id'])
+            ->groupBy('parent_id');
+
+        $ids = [$categoryId];
+        $visited = [$categoryId => true];
+
+        for ($index = 0; $index < count($ids); $index++) {
+            foreach ($children->get($ids[$index], collect()) as $child) {
+                if (isset($visited[$child->id])) {
+                    continue;
+                }
+
+                $visited[$child->id] = true;
+                $ids[] = (int) $child->id;
+            }
+        }
+
+        return $ids;
     }
 }

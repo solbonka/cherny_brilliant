@@ -25,7 +25,9 @@ interface Product {
     description: string | null;
     price: number;
     old_price: number | null;
-    images: { url: string; is_main: boolean }[];
+    stock?: number | null;
+    variants_count?: number;
+    images: { url: string; thumbnail_url?: string; is_main: boolean }[];
 }
 
 const props = withDefaults(defineProps<{
@@ -174,7 +176,11 @@ const getQuantity = (productId: number) => {
 
 const increaseQuantity = (productId: number) => {
     const current = getQuantity(productId);
-    quantities.value.set(productId, current + 1);
+    const product = props.products.data.find(item => item.id === productId);
+    const maxStock = product?.stock === null || product?.stock === undefined ? Infinity : Math.floor(Number(product.stock));
+    if (maxStock >= 1) {
+        quantities.value.set(productId, Math.min(current + 1, maxStock));
+    }
 };
 
 const decreaseQuantity = (productId: number) => {
@@ -187,8 +193,10 @@ const decreaseQuantity = (productId: number) => {
 const setQuantity = (productId: number, event: Event) => {
     const target = event.target as HTMLInputElement;
     const value = parseInt(target.value) || 1;
-    if (value >= 1) {
-        quantities.value.set(productId, value);
+    const product = props.products.data.find(item => item.id === productId);
+    const maxStock = product?.stock === null || product?.stock === undefined ? Infinity : Math.floor(Number(product.stock));
+    if (value >= 1 && maxStock >= 1) {
+        quantities.value.set(productId, Math.min(value, maxStock));
     }
 };
 
@@ -305,17 +313,9 @@ const addToCart = (product: Product, event: Event) => {
                                     >
                                         <div class="product-image">
                                             <img
-                                                :src="product.images.find(i => i.is_main)?.url || product.images[0]?.url || '/placeholder.jpg'"
+                                                :src="product.images.find(i => i.is_main)?.thumbnail_url || product.images[0]?.thumbnail_url || product.images.find(i => i.is_main)?.url || product.images[0]?.url || '/placeholder.jpg'"
                                                 :alt="product.title"
                                             />
-                                            <button
-                                                class="favorite-btn"
-                                                :class="{ active: isFavorite(product.id) }"
-                                                @click="toggleFavorite(product.id, $event)"
-                                                :title="isFavorite(product.id) ? 'Удалить из избранного' : 'Добавить в избранное'"
-                                            >
-                                                {{ isFavorite(product.id) ? '❤️' : '🤍' }}
-                                            </button>
                                         </div>
                                         <div class="product-info">
                                             <h3 class="product-name">{{ product.title }}</h3>
@@ -329,10 +329,26 @@ const addToCart = (product: Product, event: Event) => {
                                                         {{ product.old_price.toLocaleString() }} ₽
                                                     </span>
                                                 </div>
+                                                <div v-if="product.stock !== null && product.stock !== undefined" class="product-stock">
+                                                    {{ Number(product.stock) > 0 ? `В наличии: ${Math.floor(Number(product.stock))}` : 'Нет в наличии' }}
+                                                </div>
                                             </div>
                                         </div>
                                     </Link>
+                                    <button
+                                        type="button"
+                                        class="favorite-btn"
+                                        :class="{ active: isFavorite(product.id) }"
+                                        @click.stop="toggleFavorite(product.id, $event)"
+                                        :title="isFavorite(product.id) ? 'Удалить из избранного' : 'Добавить в избранное'"
+                                    >
+                                        {{ isFavorite(product.id) ? '❤️' : '🤍' }}
+                                    </button>
                                     <div class="cart-actions">
+                                        <Link v-if="product.variants_count" :href="`/catalog/${product.id}`" class="add-to-cart-btn" @click.stop>
+                                            Выбрать размер / цвет
+                                        </Link>
+                                        <template v-else>
                                         <!-- Селектор количества (показываем только если товара нет в корзине) -->
                                         <div v-if="!cartStore.has(product.id)" class="quantity-selector" @click.stop>
                                             <button
@@ -348,6 +364,7 @@ const addToCart = (product: Product, event: Event) => {
                                                 :value="getQuantity(product.id)"
                                                 @input="setQuantity(product.id, $event)"
                                                 min="1"
+                                                :max="product.stock ?? undefined"
                                                 @click.stop
                                             />
                                             <button
@@ -363,9 +380,11 @@ const addToCart = (product: Product, event: Event) => {
                                             class="add-to-cart-btn"
                                             @click="addToCart(product, $event)"
                                             :class="{ 'in-cart': cartStore.has(product.id) }"
+                                            :disabled="product.stock !== null && product.stock !== undefined && Number(product.stock) < 1"
                                         >
-                                            {{ cartStore.has(product.id) ? '✓ В корзине' : '🛒 В корзину' }}
+                                            {{ Number(product.stock) === 0 ? 'Нет в наличии' : (cartStore.has(product.id) ? '✓ В корзине' : '🛒 В корзину') }}
                                         </button>
+                                        </template>
                                     </div>
                                 </div>
                             </div>

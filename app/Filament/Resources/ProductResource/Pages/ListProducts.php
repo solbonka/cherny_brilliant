@@ -3,16 +3,20 @@
 namespace App\Filament\Resources\ProductResource\Pages;
 
 use App\Filament\Resources\ProductResource;
+use App\Filament\Resources\Concerns\HasTableLayoutToggle;
 use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
 
 class ListProducts extends ListRecords
 {
+    use HasTableLayoutToggle;
+
     protected static string $resource = ProductResource::class;
 
-    protected function getActions(): array
+    protected function getHeaderActions(): array
     {
         return [
+            $this->getTableLayoutToggleAction(),
             Actions\CreateAction::make(),
         ];
     }

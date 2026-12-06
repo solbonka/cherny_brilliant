@@ -12,10 +12,9 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
-import ordersRoutes from '@/routes/orders'
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { ListOrdered, LayoutGrid, Package } from 'lucide-vue-next';
+import { LayoutGrid } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
 
 const mainNavItems: NavItem[] = [
@@ -23,11 +22,6 @@ const mainNavItems: NavItem[] = [
         title: 'Панель',
         href: dashboard(),
         icon: LayoutGrid,
-    },
-    {
-        title: 'Заказы',
-        href: ordersRoutes.index().url,
-        icon: ListOrdered,
     }
 ];
 

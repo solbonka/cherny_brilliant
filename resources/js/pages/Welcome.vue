@@ -5,76 +5,93 @@
 
         <div class="black-diamond-site">
 
-            <MainHeader></MainHeader>
-
             <!-- Hero Section -->
             <section id="home" class="hero">
                 <div class="hero-content">
                     <h1 class="animate-fade-in-up">ЧЕРНЫЙ БРИЛЛИАНТ</h1>
-                    <p class="subtitle animate-fade-in-up-delay-1">Роскошные норковые шубы и верхняя одежда</p>
+                    <p class="subtitle animate-fade-in-up-delay-1">Верхняя одежда в Улан-Удэ</p>
                     <p class="description animate-fade-in-up-delay-2">
-                        Салон тщательно подготовил коллекцию для ваших новых красивых историй.
-                        Стильная и комфортная верхняя одежда, соответствующая последним модным тенденциям
+                        Посмотрите актуальные модели, цены и наличие в каталоге.
+                        Для некоторых моделей доступны варианты размера и цвета.
                     </p>
                     <div class="cta-buttons animate-fade-in-up-delay-3">
-                        <button class="btn btn-primary" @click="scrollToSection('collection')">Смотреть коллекцию</button>
-                        <button class="btn btn-secondary" @click="scrollToSection('contact')">Связаться с нами</button>
+                        <button class="btn btn-primary" @click="scrollToSection('collection')">Смотреть товары</button>
+                        <button class="btn btn-secondary" @click="scrollToSection('contact')">Адрес и контакты</button>
                     </div>
                 </div>
             </section>
 
-            <!-- Experience Section -->
+            <!-- Shopping information -->
             <section class="experience">
-                <h2>НАШ ОПЫТ</h2>
+                <h2>КАК ВЫБРАТЬ</h2>
                 <div class="stats">
-                    <div v-for="stat in stats" :key="stat.label" class="stat-item">
-                        <div class="stat-number">{{ stat.number }}</div>
-                        <div class="stat-label">{{ stat.label }}</div>
+                    <div v-for="step in shoppingSteps" :key="step.title" class="stat-item">
+                        <div class="stat-number">{{ step.title }}</div>
+                        <div class="stat-label">{{ step.description }}</div>
                     </div>
                 </div>
             </section>
 
             <!-- Products Section -->
             <section id="collection" class="products">
-                <h2 class="section-title">НАША КОЛЛЕКЦИЯ</h2>
-                <p class="section-subtitle">
-                    Здесь вы найдете модные шубы и парки, стильные дубленки и элегантные пальто,
-                    качественные пуховики и куртки, тренчи и жилеты
-                </p>
+                <h2 class="section-title">ТОВАРЫ ИЗ КАТАЛОГА</h2>
+                <p class="section-subtitle">Товары магазина с ценами и информацией о наличии.</p>
 
-                <div class="product-grid">
-                    <div v-for="product in products" :key="product.id" class="product-card">
+                <div v-if="products.length" class="product-carousel">
+                    <div v-if="products.length > 1" class="carousel-controls" aria-label="Управление каруселью товаров">
+                        <button type="button" aria-label="Предыдущие товары" @click="scrollProducts(-1)">
+                            <span aria-hidden="true">‹</span>
+                        </button>
+                        <button type="button" aria-label="Следующие товары" @click="scrollProducts(1)">
+                            <span aria-hidden="true">›</span>
+                        </button>
+                    </div>
+                    <div ref="productTrack" class="product-track" role="region" aria-roledescription="карусель" aria-label="Товары из каталога">
+                    <Link v-for="product in products" :key="product.id" :href="`/catalog/${product.id}`" class="product-card">
                         <div class="product-image">
-                            {{ product.icon }}
-                            <button
-                                class="favorite-btn"
-                                :class="{ 'active': isFavorite(product.id) }"
-                                @click.stop="toggleFavorite(product.id)"
-                                :title="isFavorite(product.id) ? 'Удалить из избранного' : 'Добавить в избранное'"
-                            >
-                                {{ isFavorite(product.id) ? '❤️' : '🤍' }}
-                            </button>
+                            <img v-if="product.images?.length" :src="product.images.find(image => image.is_main)?.thumbnail_url || product.images[0]?.thumbnail_url || product.images[0]?.url" :alt="product.title" />
+                            <span v-else class="product-no-image">Фото пока нет</span>
                         </div>
                         <div class="product-info">
-                            <div class="product-name">{{ product.name }}</div>
-                            <div class="product-description">{{ product.description }}</div>
+                            <div class="product-name">{{ product.title }}</div>
+                            <div class="product-price">{{ formatPrice(product.price) }}</div>
                         </div>
+                    </Link>
                     </div>
                 </div>
+                <p v-else class="products-empty">Скоро здесь появятся товары из каталога.</p>
+                <div class="catalog-link-wrap"><Link href="/catalog" class="btn btn-primary">Перейти в каталог</Link></div>
+            </section>
+
+            <section v-if="posts.length" id="news" class="news-section">
+                <h2 class="section-title">НОВОСТИ И АКЦИИ</h2>
+                <p class="section-subtitle">Следите за новыми предложениями салона.</p>
+                <div class="news-grid">
+                    <Link v-for="post in posts" :key="post.id" :href="`/news/${post.id}`" class="news-card">
+                        <img v-if="post.image_url" :src="post.image_url" :alt="post.title" class="news-image" />
+                        <div class="news-content">
+                            <span class="news-type" :class="post.type">{{ post.type === 'promotion' ? 'Акция' : 'Новость' }}</span>
+                            <h3>{{ post.title }}</h3>
+                            <p>{{ post.excerpt }}</p>
+                            <span class="news-more">Подробнее →</span>
+                        </div>
+                    </Link>
+                </div>
+                <div class="catalog-link-wrap"><Link href="/news" class="btn btn-primary">Все новости и акции</Link></div>
             </section>
 
             <!-- About Section -->
             <section id="about" class="about">
                 <div class="about-content">
                     <div class="about-text">
-                        <h2>О САЛОНЕ</h2>
+                        <h2>О МАГАЗИНЕ</h2>
                         <p>
-                            Салон "Черный Бриллиант" — это синоним роскоши и качества в мире верхней одежды.
-                            Уже 27 лет мы радуем наших покупателей эксклюзивными коллекциями.
+                            «Чёрный бриллиант» — салон верхней одежды в Улан-Удэ. В каталоге представлены товары магазина,
+                            цена и наличие указаны в карточках товаров.
                         </p>
                         <p>
-                            Мы постоянно следим за мировыми трендами, посещаем международные выставки и работаем
-                            только с ведущими фабриками, чтобы предложить вам самое лучшее.
+                            Выберите интересующие модели онлайн, а перед поездкой в салон уточните наличие и детали по телефону
+                            или в мессенджере.
                         </p>
 
                         <ul class="about-features">
@@ -94,73 +111,53 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue';
-import { Head } from '@inertiajs/vue3';
-import MainHeader from '@/pages/main/MainHeader.vue';
+import { Head, Link } from '@inertiajs/vue3';
+import { ref } from 'vue';
 import Contact from "@/pages/main/Contact.vue";
 import DefaultLayout from "@/pages/main/DefaultLayout.vue";
 
-// Типы данных
 interface Product {
     id: number;
-    icon: string;
-    name: string;
+    title: string;
+    price: number | string;
+    images: { url: string; thumbnail_url?: string; is_main: boolean }[];
+}
+
+interface ShoppingStep {
+    title: string;
     description: string;
 }
 
-interface Stat {
-    number: string;
-    label: string;
+interface SitePostPreview {
+    id: number;
+    type: 'news' | 'promotion';
+    title: string;
+    excerpt: string | null;
+    image_url: string | null;
 }
 
-// Реактивные переменные
-const favorites = ref<Set<number>>(new Set());
+const { products, posts } = defineProps<{ products: Product[]; posts: SitePostPreview[] }>();
+const productTrack = ref<HTMLElement | null>(null);
+const shoppingSteps: ShoppingStep[] = [
+    { title: 'Выберите модель', description: 'Изучите товары, цены и характеристики в каталоге.' },
+    { title: 'Найдите свой вариант', description: 'У некоторых моделей доступны размеры и цвета на выбор.' },
+    { title: 'Загляните в салон', description: 'Улан-Удэ, ул. Балтахинова, 36 · ежедневно 10:00–20:00.' },
+];
 
-// Данные
-const products = ref<Product[]>([
-    { id: 1, icon: '🦊', name: 'Новая коллекция 2025/2026', description: 'Коллекция 2025/2026 — гармония стиля, тепла и натурального меха' },
-    { id: 2, icon: '🦊', name: 'Норковые шубы', description: 'Роскошные шубы из натуральной норки премиум качества' },
-    { id: 3, icon: '👔', name: 'Дубленки', description: 'Стильные дубленки из натуральной кожи' },
-    { id: 4, icon: '❄️', name: 'Пуховики', description: 'Качественные пуховики с современным дизайном' },
-]);
+const features: string[] = [
+    'Салон меха и верхней одежды в центре Улан-Удэ.',
+    'Адрес: ул. Балтахинова, 36, рядом с остановкой «Центральный рынок».',
+    'Открыты ежедневно с 10:00 до 20:00.',
+    'Перед поездкой можно уточнить наличие модели по телефону.',
+];
 
-const stats = ref<Stat[]>([
-    { number: '27', label: 'ЛЕТ НА РЫНКЕ' },
-    { number: '1000+', label: 'ДОВОЛЬНЫХ КЛИЕНТОВ' },
-    { number: '100%', label: 'КАЧЕСТВО' }
-]);
+const formatPrice = (price: number | string): string => `${new Intl.NumberFormat('ru-RU').format(Number(price))} ₽`;
 
-const features = ref<string[]>([
-    'Постоянное обновление коллекций',
-    'Работа с ведущими мировыми фабриками',
-    'Посещение международных выставок',
-    'Индивидуальный подход к каждому клиенту',
-    'Гарантия качества на всю продукцию'
-]);
+const scrollProducts = (direction: -1 | 1): void => {
+    const track = productTrack.value;
+    if (!track) return;
 
-const toggleFavorite = (productId: number): void => {
-    if (favorites.value.has(productId)) {
-        favorites.value.delete(productId);
-    } else {
-        favorites.value.add(productId);
-    }
-    // Сохраняем в localStorage
-    saveFavoritesToStorage();
-};
-
-const isFavorite = (productId: number): boolean => {
-    return favorites.value.has(productId);
-};
-
-const saveFavoritesToStorage = (): void => {
-    localStorage.setItem('favorites', JSON.stringify(Array.from(favorites.value)));
-};
-
-const loadFavoritesFromStorage = (): void => {
-    const saved = localStorage.getItem('favorites');
-    if (saved) {
-        favorites.value = new Set(JSON.parse(saved));
-    }
+    track.scrollBy({ left: direction * track.clientWidth * 0.85, behavior: 'smooth' });
 };
 
 const scrollToSection = (id: string): void => {
@@ -170,14 +167,6 @@ const scrollToSection = (id: string): void => {
     }
 };
 
-// Lifecycle hooks
-onMounted(() => {
-    loadFavoritesFromStorage();
-});
-
-onUnmounted(() => {
-    // Удаляем обработчик, если нужно
-});
 </script>
 
 <style scoped>
@@ -347,9 +336,10 @@ section {
 }
 
 .stat-number {
-    font-size: 56px;
+    font-size: clamp(24px, 3vw, 36px);
     font-weight: 700;
     margin-bottom: 15px;
+    line-height: 1.2;
 }
 
 .stat-label {
@@ -382,20 +372,61 @@ section {
     margin-right: auto;
 }
 
-.product-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 40px;
+.product-carousel {
     max-width: 1400px;
     margin: 0 auto;
 }
 
+.carousel-controls {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.carousel-controls button {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border: 1px solid #bbb;
+    border-radius: 50%;
+    background: #fff;
+    color: #111;
+    cursor: pointer;
+    transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.carousel-controls button:hover {
+    border-color: #111;
+    background: #111;
+    color: #fff;
+}
+
+.carousel-controls button span { font-size: 28px; line-height: 1; }
+
+.product-track {
+    display: flex;
+    gap: 24px;
+    overflow-x: auto;
+    padding: 4px 4px 18px;
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: thin;
+    scrollbar-color: #aaa transparent;
+    overscroll-behavior-x: contain;
+}
+
 .product-card {
+    flex: 0 0 calc((100% - 72px) / 4);
+    min-width: 230px;
     background: #000000;
     color: #ffffff;
     overflow: hidden;
     transition: all 0.3s;
     cursor: pointer;
+    text-decoration: none;
+    scroll-snap-align: start;
 }
 
 .product-card:hover {
@@ -413,6 +444,18 @@ section {
     font-size: 64px;
     transition: all 0.3s;
     position: relative;
+}
+
+.product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.product-no-image {
+    color: #cccccc;
+    font-size: 16px;
+    letter-spacing: 1px;
 }
 
 .favorite-btn {
@@ -467,6 +510,89 @@ section {
     font-size: 15px;
     color: #cccccc;
     line-height: 1.6;
+}
+
+.product-price {
+    font-size: 20px;
+    font-weight: 700;
+    margin-top: 14px;
+}
+
+.products-empty { max-width: 1400px; margin: 0 auto; color: #666; text-align: center; }
+
+.catalog-link-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: 50px;
+}
+
+.news-section {
+    padding: 90px 80px;
+    background: #f5f5f5;
+}
+
+.news-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 28px;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.news-card {
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    color: #111;
+    text-decoration: none;
+    border: 1px solid #ddd;
+    transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.news-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .12);
+}
+
+.news-image {
+    width: 100%;
+    height: 220px;
+    object-fit: cover;
+    background: #eee;
+}
+
+.news-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 26px;
+}
+
+.news-type {
+    margin-bottom: 12px;
+    color: #8b6b35;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.news-content h3 {
+    margin-bottom: 10px;
+    font-size: 22px;
+    line-height: 1.3;
+}
+
+.news-content p {
+    color: #555;
+    line-height: 1.6;
+}
+
+.news-more {
+    margin-top: auto;
+    padding-top: 20px;
+    font-weight: 700;
 }
 
 /* About Section */
@@ -544,7 +670,7 @@ section {
         font-size: 20px;
     }
 
-    .products, .about, .experience {
+    .products, .about, .experience, .news-section {
         padding: 80px 40px;
     }
 
@@ -593,7 +719,7 @@ section {
         font-size: 15px;
     }
 
-    .experience, .products, .about {
+    .experience, .products, .about, .news-section {
         padding: 60px 20px;
     }
 
@@ -611,12 +737,17 @@ section {
     }
 
     .stat-number {
-        font-size: 42px;
+        font-size: 28px;
     }
 
-    .product-grid {
-        grid-template-columns: 1fr;
-        gap: 30px;
+    .product-track {
+        gap: 16px;
+        margin-right: -20px;
+        padding-right: 20px;
+    }
+
+    .product-card {
+        flex-basis: min(82vw, 340px);
     }
 
     .product-image {

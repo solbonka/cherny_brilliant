@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import type { Category } from '@/types/categories';
 import { ref } from 'vue';
+import { Link } from '@inertiajs/vue3';
 
 interface Props {
     category: Category;
 }
 
 defineProps<Props>();
+const emit = defineEmits<{ select: [] }>();
 const isOpen = ref(false);
 
 const toggle = () => {
@@ -16,21 +18,23 @@ const toggle = () => {
 
 <template>
     <div class="category-item">
-        <div class="category-label" @click="toggle">
-            <span>{{ category.name }}</span>
+        <div class="category-label">
+            <Link :href="`/catalog?category_id=${category.id}`" class="category-link" @click="emit('select')">
+                {{ category.name }}
+            </Link>
 
-            <!-- SVG стрелка -->
-            <svg
-                v-if="category.children && category.children.length > 0"
-                class="arrow"
-                :class="{ open: isOpen }"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
+            <button
+                v-if="category.children?.length"
+                type="button"
+                class="expand-button"
+                :aria-label="`${isOpen ? 'Свернуть' : 'Развернуть'} категорию ${category.name}`"
+                :aria-expanded="isOpen"
+                @click="toggle"
             >
-                <path fill="currentColor" d="M7 10l5 5 5-5H7z" />
-            </svg>
+                <svg class="arrow" :class="{ open: isOpen }" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="currentColor" d="M7 10l5 5 5-5H7z" />
+                </svg>
+            </button>
         </div>
 
         <div
@@ -41,6 +45,7 @@ const toggle = () => {
                 v-for="child in category.children"
                 :key="child.id"
                 :category="child"
+                @select="emit('select')"
             />
         </div>
     </div>
@@ -51,9 +56,28 @@ const toggle = () => {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 8px 20px;
-    cursor: pointer;
+    min-height: 40px;
     color: #fff;
+}
+
+.category-link {
+    flex: 1;
+    padding: 8px 20px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.category-link:hover { color: #d2b77e; }
+
+.expand-button {
+    display: grid;
+    width: 40px;
+    height: 40px;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
 }
 
 /* стрелка */
@@ -74,6 +98,10 @@ const toggle = () => {
 @media (max-width: 768px) {
     .category-label {
         font-size: 15px;
+        min-height: 56px;
+    }
+
+    .category-link {
         padding: 18px 30px;
     }
 }

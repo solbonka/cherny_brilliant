@@ -1,37 +1,114 @@
-@import '/var/www/html/vendor/filament/filament/dist/theme.css';
+@import '../../../../vendor/filament/filament/dist/theme.css';
 
-/* Dark luxury theme for Cherny-Brilliant */
-.fi-body {
-    background-color: #0a0a0a !important;
+:root {
+    color-scheme: light;
 }
 
-.fi-topbar {
-    background-color: #111111 !important;
-    border-bottom: 1px solid #222222 !important;
+.fi-body {
+    background: #f5f3ef;
+}
+
+.fi-topbar,
+.fi-sidebar,
+.fi-sidebar-header,
+.fi-header,
+.fi-topbar-header {
+    background: #fff;
+    border-color: #e9e4da;
 }
 
 .fi-sidebar {
-    background-color: #0d0d0d !important;
-    border-right: 1px solid #222222 !important;
+    border-right: 1px solid #e9e4da;
 }
 
-.fi-sidebar-header {
-    background-color: #111111 !important;
-    border-bottom: 1px solid #222222 !important;
+.fi-sidebar-header,
+.fi-topbar {
+    border-bottom: 1px solid #e9e4da;
 }
 
-.fi-topbar-header,
-.fi-header {
-    background-color: #111111 !important;
-}
-
-/* Subtle card styling */
+.fi-section,
+.fi-ta-ctn,
+.fi-wi-stats-overview-stat,
 .fi-card {
-    border: 1px solid #1a1a1a !important;
-    background-color: #111111 !important;
+    background: #fff;
+    border: 1px solid #ebe7df;
+    box-shadow: 0 8px 24px rgb(36 31 22 / 4%);
 }
 
-/* Table row hover */
+.fi-sidebar-item-active > a {
+    background: #f5f0e5;
+}
+
+.fi-sidebar-item-active .fi-sidebar-item-label,
+.fi-sidebar-item-active .fi-sidebar-item-icon {
+    color: #8a6b36;
+}
+
+.fi-ta-row:hover {
+    background: #faf8f4;
+}
+
 .fi-ta-cell {
-    border-color: #1a1a1a !important;
+    border-color: #f0ede7;
+}
+
+.fi-input-wrp:focus-within {
+    --tw-ring-color: rgb(192 160 98 / 35%);
+}
+
+/* Keep list views usable on narrow screens; card layout is available per resource. */
+@media (max-width: 767px) {
+    .fi-main {
+        padding-inline: .75rem;
+    }
+
+    .fi-header-heading {
+        font-size: 1.25rem;
+    }
+
+    .fi-ta-ctn {
+        overflow: hidden;
+    }
+
+    .fi-ta-header-toolbar {
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: .75rem;
+    }
+
+    .fi-ta-header-toolbar > div {
+        min-width: 0;
+        flex-wrap: wrap;
+        gap: .5rem;
+    }
+
+    .fi-ta-search-field {
+        width: 100%;
+    }
+
+    .fi-ta-content {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .fi-ta-table {
+        table-layout: fixed;
+    }
+
+    .fi-ta-cell {
+        overflow-wrap: anywhere;
+    }
+
+    .fi-ta-content-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+        padding-inline: .75rem;
+    }
+
+    .fi-ta-record {
+        min-width: 0;
+    }
+
+    .fi-ta-actions {
+        flex-wrap: wrap;
+    }
 }
