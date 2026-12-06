@@ -73,7 +73,7 @@ const formatDate = (value: string | null): string => value
 .back-link { display: inline-block; margin-bottom: 32px; color: #555; text-decoration: none; }
 .post-type { display: block; color: #9a753d; font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
 .post-date { display: block; margin-top: 8px; color: #777; font-size: 14px; }
-h1 { margin: 16px 0; font-size: clamp(32px, 5vw, 48px); line-height: 1.15; }
+h1 { margin: 16px 0; font-size: clamp(26px, 7vw, 48px); line-height: 1.15; }
 .excerpt { color: #555; font-size: 20px; line-height: 1.6; }
 .validity { color: #775521; font-weight: 700; }
 .post-image { display: block; width: 100%; max-height: 560px; margin: 30px 0; object-fit: contain; background: #f4f4f4; }
@@ -84,5 +84,9 @@ h1 { margin: 16px 0; font-size: clamp(32px, 5vw, 48px); line-height: 1.15; }
 .post-body :deep(img) { max-width: 100%; height: auto; }
 .post-body :deep(a) { color: #775521; text-decoration: underline; }
 .catalog-button { display: inline-block; margin-top: 36px; padding: 14px 24px; background: #111; color: #fff; text-decoration: none; }
-@media (max-width: 600px) { .post-page { padding: 120px 12px 48px; } }
+@media (max-width: 600px) {
+    .post-page { padding: 110px 12px 48px; }
+    .excerpt { font-size: 17px; }
+    .post-body { font-size: 16px; }
+}
 </style>

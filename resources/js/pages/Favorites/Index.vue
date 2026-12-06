@@ -612,7 +612,7 @@ onMounted(async () => {
     }
 
     .favorite-header h1 {
-        font-size: 28px;
+        font-size: 24px;
     }
 
     .description {

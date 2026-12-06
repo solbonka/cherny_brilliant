@@ -898,8 +898,8 @@ section {
     }
 
     .btn {
-        padding: 15px 30px;
-        font-size: 15px;
+        padding: 12px 24px;
+        font-size: 13px;
     }
 
     .products, .about, .categories {
@@ -911,11 +911,11 @@ section {
     }
 
     .section-title, .about h2 {
-        font-size: 32px;
+        font-size: 26px;
     }
 
     .section-subtitle {
-        font-size: 16px;
+        font-size: 14px;
     }
 
     .product-track {
@@ -947,7 +947,7 @@ section {
     }
 
     .news-overlay h3 {
-        font-size: 20px;
+        font-size: 18px;
     }
 
     .about-content {
@@ -968,7 +968,7 @@ section {
 /* Small Mobile */
 @media (max-width: 480px) {
     .section-title, .about h2 {
-        font-size: 28px;
+        font-size: 22px;
     }
 }
 

@@ -239,15 +239,28 @@ const colorHex = (name: string): string => {
     }
 
     .product-image {
-        height: 300px;
+        height: 260px;
     }
 
     .product-info {
-        padding: 20px;
+        padding: 16px;
     }
 
     .product-name {
+        font-size: 15px;
+        min-height: 0;
+    }
+
+    .product-price {
+        font-size: 16px;
+    }
+
+    .favorite-btn {
+        width: 42px;
+        height: 42px;
         font-size: 20px;
+        top: 10px;
+        right: 10px;
     }
 }
 </style>

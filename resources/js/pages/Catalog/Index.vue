@@ -1237,7 +1237,7 @@ const formatPrice = (price: number | string): string => `${new Intl.NumberFormat
     }
 
     .catalog-header h1 {
-        font-size: 28px;
+        font-size: 24px;
     }
 }
 

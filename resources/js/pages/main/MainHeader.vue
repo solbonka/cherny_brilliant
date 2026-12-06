@@ -988,18 +988,23 @@ header.scrolled {
     }
 
     .icon-btn {
-        width: 34px;
-        height: 34px;
+        width: 30px;
+        height: 30px;
+    }
+
+    .icon-btn svg {
+        width: 20px;
+        height: 20px;
     }
 
     .header-left .icon-btn {
-        width: 34px;
-        height: 34px;
+        width: 30px;
+        height: 30px;
     }
 
     .header-left .icon-btn svg {
-        width: 22px;
-        height: 22px;
+        width: 20px;
+        height: 20px;
     }
 
     .sidebar {
@@ -1016,8 +1021,8 @@ header.scrolled {
     }
 
     .sidebar-link {
-        font-size: 15px;
-        padding: 18px 30px;
+        font-size: 14px;
+        padding: 16px 24px;
     }
 
     .search-container {

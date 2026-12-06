@@ -31,7 +31,7 @@ export default {
 
 @media (max-width: 768px) {
     .logo-full {
-        width: min(30vw, 140px);
+        width: min(36vw, 155px);
     }
 }
 </style>

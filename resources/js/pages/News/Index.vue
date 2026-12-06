@@ -80,7 +80,7 @@ const formatDate = (value: string | null): string => value
 .breadcrumbs .sep { margin: 0 10px; color: #ccc; }
 .breadcrumbs .current { font-weight: 600; color: #111111; }
 .back-link { color: #555; text-decoration: none; }
-h1 { margin: 20px 0 28px; font-size: clamp(32px, 5vw, 48px); }
+h1 { margin: 20px 0 28px; font-size: clamp(26px, 7vw, 48px); }
 .filters { display: flex; gap: 12px; margin-bottom: 32px; }
 .filters a { padding: 10px 18px; border: 1px solid #ccc; color: #222; text-decoration: none; }
 .filters a.active { color: #fff; background: #111; border-color: #111; }
