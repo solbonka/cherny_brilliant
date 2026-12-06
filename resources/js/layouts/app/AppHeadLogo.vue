@@ -1,17 +1,16 @@
 <template>
-    <div class="logo-wrap" role="img" aria-label="Логотип Черный Бриллиант">
+    <span class="logo-badge">
         <img
-            src="/app/logo_diamond.png"
-            alt="Черный Бриллиант лого"
-            class="logo-icon"
-        />
-
-        <img
-            src="/app/logo_text.png"
+            src="/app/logo.png"
             alt="Черный Бриллиант"
-            class="logo-text"
+            class="logo logo-full"
         />
-    </div>
+    </span>
+    <img
+        src="/app/logo_diamond.png"
+        alt="Черный Бриллиант"
+        class="logo logo-icon"
+    />
 </template>
 
 <script lang="ts">
@@ -21,21 +20,34 @@ export default {
 </script>
 
 <style scoped>
-.logo-wrap {
-    display: flex;
-    flex-direction: column;
+.logo {
+    display: block;
+    height: auto;
+}
+
+.logo-badge {
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    text-align: center;
-    gap: 0.5rem;
+}
+
+.logo-full {
+    width: min(34vw, 460px);
 }
 
 .logo-icon {
-    height: 30px;
-    display: block;
+    display: none;
+    height: 34px;
+    width: auto;
+    filter: invert(1);
 }
 
-.logo-text {
-    height: 60px;
+@media (max-width: 768px) {
+    .logo-full {
+        display: none;
+    }
+
+    .logo-icon {
+        display: block;
+    }
 }
 </style>

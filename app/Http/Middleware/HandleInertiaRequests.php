@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Category;
+use App\Models\Product;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -56,6 +57,47 @@ class HandleInertiaRequests extends Middleware
                 'inertia.shared.categories',
                 now()->addMinutes(5),
                 fn () => Category::with('childrenRecursive')->whereNull('parent_id')->orderBy('id')->get(),
+            ),
+            'saleCategoryIds' => Cache::remember(
+                'inertia.shared.sale_category_ids',
+                now()->addMinutes(5),
+                function (): array {
+                    $saleCategoryIds = Product::query()
+                        ->where('is_published', true)
+                        ->whereNotNull('old_price')
+                        ->whereColumn('old_price', '>', 'price')
+                        ->whereNotNull('category_id')
+                        ->distinct()
+                        ->pluck('category_id')
+                        ->map(fn ($id): int => (int) $id)
+                        ->all();
+
+                    if ($saleCategoryIds === []) {
+                        return [];
+                    }
+
+                    $roots = Category::with('childrenRecursive')->whereNull('parent_id')->get();
+                    $result = [];
+
+                    foreach ($roots as $root) {
+                        $subtreeIds = collect([(int) $root->id]);
+                        $queue = collect([$root]);
+
+                        while ($queue->isNotEmpty()) {
+                            $current = $queue->pop();
+                            if ($current->childrenRecursive?->isNotEmpty()) {
+                                $subtreeIds = $subtreeIds->merge($current->childrenRecursive->pluck('id'));
+                                $queue = $queue->merge($current->childrenRecursive);
+                            }
+                        }
+
+                        if ($subtreeIds->intersect($saleCategoryIds)->isNotEmpty()) {
+                            $result[] = (int) $root->id;
+                        }
+                    }
+
+                    return $result;
+                },
             ),
         ];
     }

@@ -44,6 +44,10 @@ class CategoryResource extends Resource
                             ->default(true)
                             ->helperText('Если выключить, товары останутся доступны через родительскую категорию.'),
 
+                        Forms\Components\Toggle::make('is_featured')
+                            ->label('Показывать на главной')
+                            ->helperText('Отмеченные категории отображаются в карусели «Верхняя одежда» на главной странице.'),
+
                         Forms\Components\TextInput::make('name')
                             ->label('Базовое название')
                             ->required()
@@ -90,6 +94,10 @@ class CategoryResource extends Resource
 
                 Tables\Columns\ToggleColumn::make('is_visible')
                     ->label('В магазине'),
+
+                Tables\Columns\ToggleColumn::make('is_featured')
+                    ->label('На главной')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('products_total_count')
                     ->label('Товаров всего')

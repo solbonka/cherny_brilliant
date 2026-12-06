@@ -11,6 +11,7 @@ interface Category {
     id: number;
     name: string;
     parent_id: number | null;
+    is_featured?: boolean;
     children?: Category[];
     children_recursive?: Category[];
 }
@@ -22,8 +23,10 @@ interface AppPageProps extends PageProps {
         id: number;
         name: string;
         parent_id: number | null;
+        is_featured?: boolean;
         children_recursive?: Category[];
     }[];
+    saleCategoryIds?: number[];
 }
 
 const favoritesStore = useFavoritesStore();
@@ -33,6 +36,7 @@ const isSidebarOpen = ref(false);
 const isScrolled = ref(false);
 const isSearchOpen = ref(false);
 const isCatalogOpen = ref(false);
+const isContactsOpen = ref(false);
 
 // === ЖИВОЙ ПОИСК ===
 const searchQuery = ref('');
@@ -116,6 +120,10 @@ const normalizeCategory = (category: Category): Category => ({
 
 const categories = ref<Category[]>(page.props.categories.map(normalizeCategory));
 
+const featuredCategories = computed(() =>
+    categories.value.filter((category) => category.is_featured),
+);
+
 const isHomePage = computed(
     () =>
         page.component === 'Main/Index' ||
@@ -146,23 +154,40 @@ const closeCatalogAfterSelection = () => {
     isCatalogOpen.value = false;
 };
 
+const openSearchFromSidebar = () => {
+    isSidebarOpen.value = false;
+    toggleSearch();
+};
+
+const scrollToSectionById = (id: string) => {
+    if (id === 'home') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+    }
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+};
+
 const navigateToSection = (id: string) => {
     isSidebarOpen.value = false;
     if (isHomePage.value) {
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+        scrollToSectionById(id);
     } else {
         router.visit('/', {
             data: { section: id },
             preserveScroll: false,
-            onSuccess: () =>
-                setTimeout(
-                    () =>
-                        document
-                            .getElementById(id)
-                            ?.scrollIntoView({ behavior: 'smooth' }),
-                    300,
-                ),
+            onSuccess: () => setTimeout(() => scrollToSectionById(id), 300),
         });
+    }
+};
+
+const closeContacts = () => {
+    isContactsOpen.value = false;
+};
+
+const handleDocumentClick = (event: MouseEvent) => {
+    const target = event.target as HTMLElement;
+    if (!target.closest('.contacts-menu')) {
+        closeContacts();
     }
 };
 
@@ -189,75 +214,33 @@ onMounted(() => {
 
     window.addEventListener('scroll', handleScroll);
     window.addEventListener('storage', handleStorage);
+    document.addEventListener('click', handleDocumentClick);
 });
 
 onUnmounted(() => {
     window.removeEventListener('scroll', handleScroll);
     window.removeEventListener('storage', handleStorage);
+    document.removeEventListener('click', handleDocumentClick);
 });
 </script>
 
 <template>
     <!-- ВСЁ ОСТАЛЬНОЕ — ТВОЙ ОРИГИНАЛЬНЫЙ КОД БЕЗ ИЗМЕНЕНИЙ -->
     <header :class="{ scrolled: isScrolled }">
+        <div class="announcement-bar">
+            Бесплатная доставка от 20 000 ₽
+        </div>
         <div class="header-container">
-            <button
-                class="menu-toggle"
-                :class="{ active: isSidebarOpen }"
-                @click="toggleSidebar"
-                aria-label="Меню"
-            >
-                <span></span><span></span><span></span>
-            </button>
-
-            <div class="logo-center">
-                <Link href="/" class="logo-link"><AppHeadLogo /></Link>
-            </div>
-
-            <div class="header-actions">
-                <!-- Telegram -->
-                <a
-                    href="https://t.me/mikhaylova_evgenia"
-                    target="_blank"
-                    class="icon-btn icon-telegram"
-                    aria-label="Telegram"
+            <div class="header-left">
+                <button
+                    class="menu-toggle"
+                    :class="{ active: isSidebarOpen }"
+                    @click="toggleSidebar"
+                    aria-label="Меню"
                 >
-                    <svg
-                        width="30"
-                        height="30"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                    >
-                        <path
-                            d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM16.64 8.8C16.49 10.38 15.84 14.22 15.51 15.99C15.37 16.74 15.09 16.99 14.83 17.01C14.25 17.07 13.81 16.64 13.25 16.27C12.37 15.69 11.87 15.33 11.02 14.77C10.03 14.12 10.67 13.76 11.24 13.18C11.39 13.03 13.95 10.7 14 10.49C14.0069 10.4582 14.006 10.4252 13.9973 10.3938C13.9886 10.3624 13.9724 10.3337 13.95 10.31C13.89 10.26 13.81 10.28 13.74 10.29C13.65 10.31 12.25 11.24 9.52 13.08C9.12 13.35 8.76 13.49 8.44 13.48C8.08 13.47 7.4 13.28 6.89 13.11C6.26 12.91 5.77 12.8 5.81 12.45C5.83 12.27 6.08 12.09 6.55 11.9C9.47 10.63 11.41 9.79 12.38 9.39C15.16 8.23 15.73 8.03 16.11 8.03C16.19 8.03 16.38 8.05 16.5 8.15C16.6 8.23 16.63 8.34 16.64 8.42C16.63 8.48 16.65 8.66 16.64 8.8Z"
-                            fill="currentColor"
-                        />
-                    </svg>
-                </a>
+                    <span></span><span></span><span></span>
+                </button>
 
-                <!-- WhatsApp -->
-                <a
-                    href="https://wa.me/+79025647339"
-                    target="_blank"
-                    class="icon-btn icon-whatsapp"
-                    aria-label="WhatsApp"
-                >
-                    <svg
-                        width="30"
-                        height="30"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                    >
-                        <path
-                            d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2ZM12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 15 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67ZM8.53 7.33C8.37 7.33 8.1 7.39 7.87 7.64C7.65 7.89 7 8.5 7 9.71C7 10.93 7.89 12.1 8 12.27C8.14 12.44 9.76 14.94 12.25 16C12.84 16.27 13.3 16.42 13.66 16.53C14.25 16.72 14.79 16.69 15.22 16.63C15.7 16.56 16.68 16.03 16.89 15.45C17.1 14.87 17.1 14.38 17.04 14.27C16.97 14.17 16.81 14.11 16.56 14C16.31 13.86 15.09 13.26 14.87 13.18C14.64 13.1 14.5 13.06 14.31 13.3C14.15 13.55 13.67 14.11 13.53 14.27C13.38 14.44 13.24 14.46 13 14.34C12.74 14.21 11.94 13.95 11 13.11C10.26 12.45 9.77 11.64 9.62 11.39C9.5 11.15 9.61 11 9.73 10.89C9.84 10.78 10 10.6 10.1 10.45C10.23 10.31 10.27 10.2 10.35 10.04C10.43 9.87 10.39 9.73 10.33 9.61C10.27 9.5 9.77 8.26 9.56 7.77C9.36 7.29 9.16 7.35 9 7.34C8.86 7.34 8.7 7.33 8.53 7.33Z"
-                            fill="currentColor"
-                        />
-                    </svg>
-                </a>
-
-                <!-- Search -->
                 <button
                     class="icon-btn"
                     @click="toggleSearch"
@@ -276,7 +259,13 @@ onUnmounted(() => {
                         />
                     </svg>
                 </button>
+            </div>
 
+            <div class="logo-center">
+                <Link href="/" class="logo-link"><AppHeadLogo /></Link>
+            </div>
+
+            <div class="header-actions">
                 <!-- Favorites -->
                 <Link href="/favorites" class="icon-btn favorites-icon">
                     <svg
@@ -298,18 +287,6 @@ onUnmounted(() => {
                     }}</span>
                 </Link>
 
-                <Link
-                    :href="page.props.auth?.user ? '/account' : '/login'"
-                    class="icon-btn account-icon"
-                    :aria-label="page.props.auth?.user ? 'Личный кабинет' : 'Войти'"
-                    :title="page.props.auth?.user ? 'Личный кабинет' : 'Войти'"
-                >
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                        <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2" />
-                        <path d="M4 21c0-4.1 3.2-7 8-7s8 2.9 8 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-                    </svg>
-                </Link>
-
                 <!-- Cart ✅ ОБНОВЛЕНО -->
                 <Link href="/cart" class="icon-btn cart-icon">
                     <svg
@@ -328,6 +305,64 @@ onUnmounted(() => {
                     <span v-if="cartCount > 0" class="badge">{{
                         cartCount
                     }}</span>
+                </Link>
+
+                <!-- Contacts -->
+                <div class="contacts-menu">
+                    <button
+                        class="icon-btn"
+                        :class="{ active: isContactsOpen }"
+                        @click="isContactsOpen = !isContactsOpen"
+                        aria-label="Контакты"
+                        aria-haspopup="true"
+                        :aria-expanded="isContactsOpen"
+                    >
+                        <svg
+                            width="28"
+                            height="28"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            xmlns="http://www.w3.org/2000/svg"
+                        >
+                            <path
+                                d="M6.62 10.79C7.68 12.99 9.55 14.86 11.75 15.92L14.16 13.51C14.43 13.24 14.87 13.16 15.25 13.32C16.19 13.68 17.22 13.9 18.25 13.9C18.8 13.9 19.25 14.35 19.25 14.9V18.05C19.25 18.6 18.8 19.05 18.25 19.05C10.16 19.05 3.45 12.34 3.45 4.25C3.45 3.7 3.9 3.25 4.45 3.25H7.6C8.15 3.25 8.6 3.7 8.6 4.25C8.6 5.28 8.82 6.31 9.18 7.25C9.34 7.63 9.26 8.07 8.99 8.34L6.62 10.79Z"
+                                fill="currentColor"
+                            />
+                        </svg>
+                    </button>
+
+                    <div v-if="isContactsOpen" class="contacts-dropdown">
+                        <a href="tel:+79025655141" class="contact-item" @click="closeContacts">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M6.62 10.79C7.68 12.99 9.55 14.86 11.75 15.92L14.16 13.51C14.43 13.24 14.87 13.16 15.25 13.32C16.19 13.68 17.22 13.9 18.25 13.9C18.8 13.9 19.25 14.35 19.25 14.9V18.05C19.25 18.6 18.8 19.05 18.25 19.05C10.16 19.05 3.45 12.34 3.45 4.25C3.45 3.7 3.9 3.25 4.45 3.25H7.6C8.15 3.25 8.6 3.7 8.6 4.25C8.6 5.28 8.82 6.31 9.18 7.25C9.34 7.63 9.26 8.07 8.99 8.34L6.62 10.79Z"/>
+                            </svg>
+                            <span>+7 (902) 565-51-41</span>
+                        </a>
+                        <a href="https://t.me/mikhaylova_evgenia" target="_blank" rel="noopener" class="contact-item" @click="closeContacts">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM16.64 8.8C16.49 10.38 15.84 14.22 15.51 15.99C15.37 16.74 15.09 16.99 14.83 17.01C14.25 17.07 13.81 16.64 13.25 16.27C12.37 15.69 11.87 15.33 11.02 14.77C10.03 14.12 10.67 13.76 11.24 13.18C11.39 13.03 13.95 10.7 14 10.49C14.0069 10.4582 14.006 10.4252 13.9973 10.3938C13.9886 10.3624 13.9724 10.3337 13.95 10.31C13.89 10.26 13.81 10.28 13.74 10.29C13.65 10.31 12.25 11.24 9.52 13.08C9.12 13.35 8.76 13.49 8.44 13.48C8.08 13.47 7.4 13.28 6.89 13.11C6.26 12.91 5.77 12.8 5.81 12.45C5.83 12.27 6.08 12.09 6.55 11.9C9.47 10.63 11.41 9.79 12.38 9.39C15.16 8.23 15.73 8.03 16.11 8.03C16.19 8.03 16.38 8.05 16.5 8.15C16.6 8.23 16.63 8.34 16.64 8.42C16.63 8.48 16.65 8.66 16.64 8.8Z"/>
+                            </svg>
+                            <span>Telegram</span>
+                        </a>
+                        <a href="https://wa.me/+79025647339" target="_blank" rel="noopener" class="contact-item" @click="closeContacts">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2ZM12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 15 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67ZM8.53 7.33C8.37 7.33 8.1 7.39 7.87 7.64C7.65 7.89 7 8.5 7 9.71C7 10.93 7.89 12.1 8 12.27C8.14 12.44 9.76 14.94 12.25 16C12.84 16.27 13.3 16.42 13.66 16.53C14.25 16.72 14.79 16.69 15.22 16.63C15.7 16.56 16.68 16.03 16.89 15.45C17.1 14.87 17.1 14.38 17.04 14.27C16.97 14.17 16.81 14.11 16.56 14C16.31 13.86 15.09 13.26 14.87 13.18C14.64 13.1 14.5 13.06 14.31 13.3C14.15 13.55 13.67 14.11 13.53 14.27C13.38 14.44 13.24 14.46 13 14.34C12.74 14.21 11.94 13.95 11 13.11C10.26 12.45 9.77 11.64 9.62 11.39C9.5 11.15 9.61 11 9.73 10.89C9.84 10.78 10 10.6 10.1 10.45C10.23 10.31 10.27 10.2 10.35 10.04C10.43 9.87 10.39 9.73 10.33 9.61C10.27 9.5 9.77 8.26 9.56 7.77C9.36 7.29 9.16 7.35 9 7.34C8.86 7.34 8.7 7.33 8.53 7.33Z"/>
+                            </svg>
+                            <span>WhatsApp</span>
+                        </a>
+                    </div>
+                </div>
+
+                <Link
+                    :href="page.props.auth?.user ? '/account' : '/login'"
+                    class="icon-btn account-icon"
+                    :aria-label="page.props.auth?.user ? 'Личный кабинет' : 'Войти'"
+                    :title="page.props.auth?.user ? 'Личный кабинет' : 'Войти'"
+                >
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2" />
+                        <path d="M4 21c0-4.1 3.2-7 8-7s8 2.9 8 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                    </svg>
                 </Link>
             </div>
         </div>
@@ -428,9 +463,6 @@ onUnmounted(() => {
     ></div>
     <aside class="sidebar" :class="{ active: isSidebarOpen }">
         <nav class="sidebar-nav">
-            <a @click="navigateToSection('home')" class="sidebar-link"
-                >Главная</a
-            >
             <div class="catalog-dropdown">
                 <button class="sidebar-link" @click="toggleCatalog">
                     Каталог
@@ -442,14 +474,53 @@ onUnmounted(() => {
                     ></span>
                 </button>
                 <div v-if="isCatalogOpen" class="catalog-menu">
-                    <CategoryItem
-                        v-for="c in categories"
-                        :key="c.id"
-                        :category="c"
-                        @select="closeCatalogAfterSelection"
-                    />
+                    <div class="catalog-group">
+                        <div class="catalog-group-head">
+                            <span class="catalog-group-title">Верхняя одежда</span>
+                            <Link
+                                href="/catalog?group=outerwear&all=1"
+                                class="catalog-group-all"
+                                @click="closeCatalogAfterSelection"
+                            >Все →</Link>
+                        </div>
+                        <CategoryItem
+                            v-for="c in featuredCategories"
+                            :key="c.id"
+                            :category="c"
+                            @select="closeCatalogAfterSelection"
+                        />
+                    </div>
                 </div>
             </div>
+            <div class="sidebar-divider" aria-hidden="true"></div>
+            <Link
+                href="/catalog?sale=1"
+                @click="isSidebarOpen = false"
+                class="sidebar-link"
+            >
+                Распродажа
+            </Link>
+            <button type="button" class="sidebar-link" @click="openSearchFromSidebar">
+                Поиск
+            </button>
+            <a
+                href="https://wa.me/79025647339"
+                target="_blank"
+                rel="noopener"
+                class="sidebar-link"
+                @click="isSidebarOpen = false"
+            >
+                Задать вопрос
+            </a>
+            <Link href="/info/delivery" @click="isSidebarOpen = false" class="sidebar-link">
+                Доставка и оплата
+            </Link>
+            <Link href="/info/sizes" @click="isSidebarOpen = false" class="sidebar-link">
+                Страница размеров
+            </Link>
+            <Link href="/info/installment" @click="isSidebarOpen = false" class="sidebar-link">
+                Купить в рассрочку или в кредит
+            </Link>
             <a @click="navigateToSection('collection')" class="sidebar-link"
                 >Коллекция</a
             >
@@ -457,7 +528,7 @@ onUnmounted(() => {
                 >Новости и акции</Link
             >
             <a @click="navigateToSection('about')" class="sidebar-link"
-                >О салоне</a
+                >О компании</a
             >
             <a @click="navigateToSection('contact')" class="sidebar-link"
                 >Контакты</a
@@ -489,6 +560,9 @@ onUnmounted(() => {
             >
                 {{ page.props.auth?.user ? 'Личный кабинет' : 'Войти' }}
             </Link>
+            <Link href="/info/privacy" @click="isSidebarOpen = false" class="sidebar-link">
+                Политика конфиденциальности
+            </Link>
             <button v-if="page.props.auth?.user" type="button" class="sidebar-link" @click="logout">
                 Выйти
             </button>
@@ -501,23 +575,52 @@ header {
     position: fixed;
     top: 0;
     width: 100%;
-    background: rgba(0, 0, 0, 0.95);
+    background: rgba(255, 255, 255, 0.95);
     backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
     z-index: 1000;
     transition: all 0.3s;
 }
 
 header.scrolled {
-    background: rgba(0, 0, 0, 0.98);
+    background: rgba(255, 255, 255, 0.98);
+}
+
+.announcement-bar {
+    background: #111111;
+    color: #c9a86a;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 9px 20px;
 }
 
 .header-container {
     display: grid;
-    grid-template-columns: 60px 1fr 240px;
+    grid-template-columns: auto 1fr 240px;
     align-items: center;
     max-width: 1400px;
     margin: 0 auto;
     padding: 20px 60px;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-self: start;
+}
+
+.header-left .icon-btn {
+    width: 40px;
+    height: 40px;
+}
+
+.header-left .icon-btn svg {
+    width: 24px;
+    height: 24px;
 }
 
 .menu-toggle {
@@ -536,12 +639,12 @@ header.scrolled {
 .menu-toggle span {
     width: 28px;
     height: 2px;
-    background: #ffffff;
+    background: #111111;
     transition: all 0.3s;
 }
 
 .menu-toggle:hover span {
-    background: #cccccc;
+    background: #666666;
 }
 
 .menu-toggle.active span:nth-child(1) {
@@ -579,6 +682,53 @@ header.scrolled {
     gap: 15px;
 }
 
+/* Contacts dropdown */
+.contacts-menu {
+    position: relative;
+}
+
+.contacts-menu .icon-btn.active {
+    background: rgba(0, 0, 0, 0.08);
+}
+
+.contacts-dropdown {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    min-width: 230px;
+    background: #ffffff;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    z-index: 1004;
+}
+
+.contact-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    color: #111111;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 500;
+    border-radius: 8px;
+    transition: background 0.2s;
+    white-space: nowrap;
+}
+
+.contact-item:hover {
+    background: #f5f5f5;
+}
+
+.contact-item svg {
+    flex-shrink: 0;
+    color: #555555;
+}
+
 .icon-btn {
     position: relative;
     display: flex;
@@ -588,14 +738,14 @@ header.scrolled {
     height: 36px;
     border: none;
     background: transparent;
-    color: #ffffff;
     cursor: pointer;
     transition: all 0.3s;
     border-radius: 50%;
+    color: #111111;
 }
 
 .icon-btn:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(0, 0, 0, 0.06);
 }
 
 .badge {
@@ -638,7 +788,8 @@ header.scrolled {
     left: -320px;
     width: 320px;
     height: 100%;
-    background: #1a1a1a;
+    background: #ffffff;
+    border-right: 1px solid #ececec;
     z-index: 999;
     transition: all 0.3s ease-in-out;
     overflow-y: auto;
@@ -654,9 +805,15 @@ header.scrolled {
     padding: 150px 0 40px 0;
 }
 
+.sidebar-divider {
+    height: 1px;
+    margin: 8px 40px;
+    background: rgba(0, 0, 0, 0.12);
+}
+
 .sidebar-link {
     position: relative;
-    color: #ffffff;
+    color: #111111;
     text-decoration: none;
     font-size: 16px;
     font-weight: 500;
@@ -667,8 +824,8 @@ header.scrolled {
 }
 
 .sidebar-link:hover {
-    background: rgba(255, 255, 255, 0.05);
-    border-left-color: #ffffff;
+    background: rgba(0, 0, 0, 0.05);
+    border-left-color: #111111;
 }
 
 .sidebar-badge {
@@ -801,7 +958,7 @@ header.scrolled {
 @media (max-width: 1024px) {
     .header-container {
         padding: 20px 40px;
-        grid-template-columns: 60px 1fr 200px;
+        grid-template-columns: auto 1fr 200px;
     }
 
     .search-container {
@@ -812,7 +969,7 @@ header.scrolled {
 @media (max-width: 768px) {
     .header-container {
         padding: 15px 20px;
-        grid-template-columns: 50px 1fr auto;
+        grid-template-columns: auto 1fr auto;
     }
 
     .logo-center {
@@ -826,14 +983,19 @@ header.scrolled {
         max-width: 100px;
     }
 
-    .header-actions .icon-telegram,
-    .header-actions .icon-whatsapp {
-        display: none !important;
-    }
-
     .icon-btn {
         width: 30px;
         height: 30px;
+    }
+
+    .header-left .icon-btn {
+        width: 30px;
+        height: 30px;
+    }
+
+    .header-left .icon-btn svg {
+        width: 20px;
+        height: 20px;
     }
 
     .sidebar {
@@ -888,6 +1050,39 @@ header.scrolled {
     flex-direction: column;
     padding-left: 20px;
     margin-top: 5px;
+}
+
+.catalog-group + .catalog-group {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.catalog-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px 8px;
+}
+
+.catalog-group-title {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #8b6b35;
+}
+
+.catalog-group-all {
+    font-size: 12px;
+    font-weight: 600;
+    color: #999;
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+.catalog-group-all:hover {
+    color: #8b6b35;
 }
 
 .arrow-up::after {

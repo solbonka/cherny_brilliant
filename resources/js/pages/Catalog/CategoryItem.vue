@@ -5,11 +5,15 @@ import { Link } from '@inertiajs/vue3';
 
 interface Props {
     category: Category;
+    sale?: boolean;
 }
 
-defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), { sale: false });
 const emit = defineEmits<{ select: [] }>();
 const isOpen = ref(false);
+
+const categoryHref = (id: number): string =>
+    props.sale ? `/catalog?sale=1&category_id=${id}` : `/catalog?category_id=${id}`;
 
 const toggle = () => {
     isOpen.value = !isOpen.value;
@@ -19,7 +23,7 @@ const toggle = () => {
 <template>
     <div class="category-item">
         <div class="category-label">
-            <Link :href="`/catalog?category_id=${category.id}`" class="category-link" @click="emit('select')">
+            <Link :href="categoryHref(category.id)" class="category-link" @click="emit('select')">
                 {{ category.name }}
             </Link>
 
@@ -45,6 +49,7 @@ const toggle = () => {
                 v-for="child in category.children"
                 :key="child.id"
                 :category="child"
+                :sale="sale"
                 @select="emit('select')"
             />
         </div>
@@ -57,7 +62,7 @@ const toggle = () => {
     justify-content: space-between;
     align-items: center;
     min-height: 40px;
-    color: #fff;
+    color: #111111;
 }
 
 .category-link {
@@ -67,7 +72,7 @@ const toggle = () => {
     text-decoration: none;
 }
 
-.category-link:hover { color: #d2b77e; }
+.category-link:hover { color: #8b6b35; }
 
 .expand-button {
     display: grid;

@@ -89,6 +89,12 @@ class ProductResource extends Resource
                             ->helperText('Выключите, чтобы скрыть товар из каталога и поиска.')
                             ->default(true)
                             ->columnSpanFull(),
+
+                        Forms\Components\Toggle::make('is_featured')
+                            ->label('Показывать на главной')
+                            ->helperText('Товар попадёт в карусель «Верхняя одежда» на главной странице.')
+                            ->default(false)
+                            ->columnSpanFull(),
                     ])
                     ->columns(2),
 
@@ -115,11 +121,10 @@ class ProductResource extends Resource
                             ->numeric()
                             ->nullable()
                             ->prefix('руб.')
-                            ->live()
-                            ->afterStateUpdated(function (Get $get, Set $set, $state) {
-                                $price = $get('price');
-                                if ($state && (float) $state < (float) $price) {
-                                    $set('old_price', null);
+                            ->rule(fn (Get $get, ?Product $record) => function (string $attribute, $value, \Closure $fail) use ($get, $record): void {
+                                $price = $get('price') ?? $record?->price;
+                                if ($value !== null && $value !== '' && (float) $price > 0 && (float) $value < (float) $price) {
+                                    $fail('Старая цена должна быть больше текущей цены.');
                                 }
                             })
                             ->helperText('Старая цена задаётся в магазине и не меняется при синхронизации с 1С.'),
@@ -140,11 +145,54 @@ class ProductResource extends Resource
                             ->label('Материал')
                             ->nullable(),
 
+                        Forms\Components\Select::make('length_type')
+                            ->label('Длина изделия')
+                            ->options([
+                                'above_knee' => 'Выше колен',
+                                'below_knee' => 'Ниже колен',
+                            ])
+                            ->nullable()
+                            ->helperText('Используется в фильтре каталога.'),
+
+                        Forms\Components\Select::make('filler')
+                            ->label('Наполнитель')
+                            ->options([
+                                'down' => 'Натуральный пух',
+                                'bio_camel' => 'Биопух / верблюжья шерсть',
+                            ])
+                            ->nullable()
+                            ->helperText('Актуально для пуховиков.'),
+
                         Forms\Components\TextInput::make('stock')
                             ->label('Остаток из 1С')
                             ->numeric()
                             ->disabled()
                             ->dehydrated(false),
+                    ])
+                    ->columns(2),
+
+                Forms\Components\Section::make('Контент карточки')
+                    ->description('Показываются аккордеоном на странице товара. Каждое поле — только если заполнено.')
+                    ->schema([
+                        Forms\Components\Textarea::make('composition')
+                            ->label('Состав')
+                            ->nullable()
+                            ->rows(3)
+                            ->columnSpanFull(),
+
+                        Forms\Components\Textarea::make('model_measurements')
+                            ->label('Обмеры модели')
+                            ->nullable()
+                            ->rows(4)
+                            ->helperText('Например: Рост: 169 см, ОГ/ОТ/ОБ: 90/65/88, Размер на модели: M')
+                            ->columnSpanFull(),
+
+                        Forms\Components\Textarea::make('product_measurements')
+                            ->label('Обмеры изделия')
+                            ->nullable()
+                            ->rows(6)
+                            ->helperText('Каждая строка — отдельный параметр, например: Длина по центру спинки: 59 см')
+                            ->columnSpanFull(),
                     ])
                     ->columns(3),
 
@@ -236,6 +284,10 @@ class ProductResource extends Resource
                 Tables\Columns\ToggleColumn::make('is_published')
                     ->label('В магазине'),
 
+                Tables\Columns\ToggleColumn::make('is_featured')
+                    ->label('На главной')
+                    ->toggleable(isToggledHiddenByDefault: true),
+
                 Tables\Columns\TextColumn::make('old_price')
                     ->label('Старая цена')
                     ->formatStateUsing(fn ($state) => $state ? number_format($state, 0, '', ' ').' руб.' : '—')
@@ -279,6 +331,13 @@ class ProductResource extends Resource
                         'hidden' => $query->where('is_published', false),
                         default => $query,
                     }),
+                Tables\Filters\TernaryFilter::make('featured')
+                    ->label('На главной')
+                    ->queries(
+                        true: fn (Builder $query): Builder => $query->where('is_featured', true),
+                        false: fn (Builder $query): Builder => $query->where('is_featured', false),
+                        blank: fn (Builder $query): Builder => $query,
+                    ),
                 Tables\Filters\SelectFilter::make('source')
                     ->label('Источник')
                     ->options(['onec' => 'Из 1С', 'manual' => 'Добавлен вручную'])

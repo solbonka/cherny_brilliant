@@ -2,7 +2,6 @@
 import { ref, onMounted, computed } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import DefaultLayout from '@/pages/main/DefaultLayout.vue';
-import MainHeader from '@/pages/main/MainHeader.vue';
 import { useCartStore } from '@/stores/cart';
 
 interface SavedAddress {
@@ -154,9 +153,12 @@ const submitOrder = () => {
         <Head title="Корзина — ЧЕРНЫЙ БРИЛЛИАНТ" />
 
         <div class="cart-page">
-            <MainHeader />
-
             <div class="container">
+                <nav class="breadcrumbs" aria-label="Хлебные крошки">
+                    <Link href="/" class="link">Главная</Link>
+                    <span class="sep">/</span>
+                    <span class="current">Корзина</span>
+                </nav>
                 <h1 class="page-title">Корзина</h1>
 
                 <div v-if="cartStore.items.length === 0" class="empty-cart">
@@ -313,6 +315,11 @@ const submitOrder = () => {
 /* Основные стили */
 .cart-page { padding: 140px 0 120px; background: #f8f8f8; min-height: 100vh; }
 .container { max-width: 1400px; margin: 0 auto; padding: 0 40px; }
+.breadcrumbs { margin-bottom: 24px; font-size: 14px; color: #888; display: flex; align-items: center; }
+.breadcrumbs .link { color: #555; text-decoration: none; transition: color 0.2s; }
+.breadcrumbs .link:hover { color: #8b6b35; }
+.breadcrumbs .sep { margin: 0 10px; color: #ccc; }
+.breadcrumbs .current { font-weight: 600; color: #111111; }
 .page-title { font-size: 42px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 50px; text-align: center; }
 
 /* Empty cart */

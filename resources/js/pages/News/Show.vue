@@ -27,7 +27,13 @@ const formatDate = (value: string | null): string => value
         <Head :title="`${post.title} — Чёрный бриллиант`" />
         <section class="post-page">
             <article class="post-content">
-                <Link href="/news" class="back-link">← Все новости и акции</Link>
+                <nav class="breadcrumbs" aria-label="Хлебные крошки">
+                    <Link href="/" class="link">Главная</Link>
+                    <span class="sep">/</span>
+                    <Link href="/news" class="link">Новости и акции</Link>
+                    <span class="sep">/</span>
+                    <span class="current">{{ post.title }}</span>
+                </nav>
                 <span class="post-type">{{ post.type === 'promotion' ? 'Акция' : 'Новость' }}</span>
                 <time v-if="post.published_at" class="post-date">{{ formatDate(post.published_at) }}</time>
                 <h1>{{ post.title }}</h1>
@@ -59,6 +65,11 @@ const formatDate = (value: string | null): string => value
 <style scoped>
 .post-page { min-height: 70vh; padding: 160px 24px 90px; background: #f7f7f7; color: #111; }
 .post-content { max-width: 900px; margin: 0 auto; padding: clamp(24px, 5vw, 56px); background: #fff; }
+.breadcrumbs { margin-bottom: 24px; font-size: 14px; color: #888; display: flex; align-items: center; flex-wrap: wrap; }
+.breadcrumbs .link { color: #555; text-decoration: none; transition: color 0.2s; }
+.breadcrumbs .link:hover { color: #8b6b35; }
+.breadcrumbs .sep { margin: 0 10px; color: #ccc; }
+.breadcrumbs .current { font-weight: 600; color: #111111; }
 .back-link { display: inline-block; margin-bottom: 32px; color: #555; text-decoration: none; }
 .post-type { display: block; color: #9a753d; font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
 .post-date { display: block; margin-top: 8px; color: #777; font-size: 14px; }

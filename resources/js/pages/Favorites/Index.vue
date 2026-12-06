@@ -3,10 +3,13 @@
         <Head title="Избранное - ЧЕРНЫЙ БРИЛЛИАНТ"></Head>
 
         <div class="black-diamond-site">
-            <MainHeader></MainHeader>
-
             <!-- Favorites Section -->
             <section class="favorite-page">
+                <nav class="breadcrumbs" aria-label="Хлебные крошки">
+                    <Link href="/" class="link">Главная</Link>
+                    <span class="sep">/</span>
+                    <span class="current">Избранное</span>
+                </nav>
                 <div class="favorite-header">
                     <h1>ИЗБРАННОЕ</h1>
                     <p v-if="favoriteProducts.length === 0" class="description">
@@ -102,7 +105,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
-import MainHeader from '@/pages/main/MainHeader.vue';
 import DefaultLayout from '@/pages/main/DefaultLayout.vue';
 import { useFavoritesStore } from '@/stores/favorites';
 import { useCartStore } from '@/stores/cart'; // ✅ Добавить импорт
@@ -246,6 +248,12 @@ onMounted(async () => {
     margin: 0 auto;
     width: 100%;
 }
+
+.breadcrumbs { margin-bottom: 30px; font-size: 14px; color: #888; display: flex; align-items: center; }
+.breadcrumbs .link { color: #555; text-decoration: none; transition: color 0.2s; }
+.breadcrumbs .link:hover { color: #8b6b35; }
+.breadcrumbs .sep { margin: 0 10px; color: #ccc; }
+.breadcrumbs .current { font-weight: 600; color: #111111; }
 
 .favorite-header {
     text-align: center;

@@ -9,9 +9,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Category extends Model
 {
-    protected $fillable = ['name', 'shop_name', 'parent_id', 'onec_ref', 'is_visible'];
+    protected $fillable = ['name', 'shop_name', 'parent_id', 'onec_ref', 'is_visible', 'is_featured'];
 
-    protected $casts = ['is_visible' => 'boolean'];
+    protected $casts = ['is_visible' => 'boolean', 'is_featured' => 'boolean'];
 
     public function getNameAttribute($value): ?string
     {

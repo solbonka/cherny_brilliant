@@ -33,7 +33,11 @@ const formatDate = (value: string | null): string => value
         <Head title="Новости и акции — Чёрный бриллиант" />
         <section class="news-page">
             <div class="news-container">
-                <Link href="/" class="back-link">← На главную</Link>
+                <nav class="breadcrumbs" aria-label="Хлебные крошки">
+                    <Link href="/" class="link">Главная</Link>
+                    <span class="sep">/</span>
+                    <span class="current">Новости и акции</span>
+                </nav>
                 <h1>Новости и акции</h1>
                 <nav class="filters" aria-label="Тип публикаций">
                     <Link href="/news" :class="{ active: !filters.type }">Все</Link>
@@ -70,6 +74,11 @@ const formatDate = (value: string | null): string => value
 <style scoped>
 .news-page { min-height: 70vh; padding: 160px 24px 90px; background: #f7f7f7; color: #111; }
 .news-container { max-width: 1200px; margin: 0 auto; }
+.breadcrumbs { margin-bottom: 24px; font-size: 14px; color: #888; display: flex; align-items: center; }
+.breadcrumbs .link { color: #555; text-decoration: none; transition: color 0.2s; }
+.breadcrumbs .link:hover { color: #8b6b35; }
+.breadcrumbs .sep { margin: 0 10px; color: #ccc; }
+.breadcrumbs .current { font-weight: 600; color: #111111; }
 .back-link { color: #555; text-decoration: none; }
 h1 { margin: 20px 0 28px; font-size: clamp(32px, 5vw, 48px); }
 .filters { display: flex; gap: 12px; margin-bottom: 32px; }

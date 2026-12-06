@@ -5,79 +5,139 @@
 
         <div class="black-diamond-site">
 
-            <!-- Hero Section -->
-            <section id="home" class="hero">
-                <div class="hero-content">
-                    <h1 class="animate-fade-in-up">ЧЕРНЫЙ БРИЛЛИАНТ</h1>
-                    <p class="subtitle animate-fade-in-up-delay-1">Верхняя одежда в Улан-Удэ</p>
-                    <p class="description animate-fade-in-up-delay-2">
-                        Посмотрите актуальные модели, цены и наличие в каталоге.
-                        Для некоторых моделей доступны варианты размера и цвета.
-                    </p>
-                    <div class="cta-buttons animate-fade-in-up-delay-3">
-                        <button class="btn btn-primary" @click="scrollToSection('collection')">Смотреть товары</button>
-                        <button class="btn btn-secondary" @click="scrollToSection('contact')">Адрес и контакты</button>
+            <section v-if="posts.length" id="news" class="news-section news-section-top">
+                <div class="news-carousel" @pointerdown="pauseNewsAutoplay" @pointerup="startNewsAutoplay" @pointercancel="startNewsAutoplay">
+                    <div ref="newsTrack" class="news-track" role="region" aria-roledescription="карусель" aria-label="Новости и акции" @scroll.passive="handleNewsScroll" @wheel.passive="noteNewsInteraction">
+                        <Link v-for="(post, index) in loopedPosts" :key="`${post.id}-${index}`" :href="`/news/${post.id}`" class="news-card">
+                            <img v-if="post.image_url" :src="post.image_url" :alt="post.title" class="news-image" />
+                            <div v-else class="news-image news-image-empty">Нет фото</div>
+                            <div class="news-overlay">
+                                <span class="news-type" :class="post.type">{{ post.type === 'promotion' ? 'Акция' : 'Новость' }}</span>
+                                <h3>{{ post.title }}</h3>
+                                <span v-if="post.published_at" class="news-date">{{ formatNewsDate(post.published_at) }}</span>
+                            </div>
+                        </Link>
+                    </div>
+                    <div v-if="posts.length > 1" class="news-dots" role="tablist" aria-label="Страницы новостей">
+                        <button
+                            v-for="(_, index) in posts"
+                            :key="index"
+                            type="button"
+                            class="news-dot"
+                            :class="{ active: activeNewsIndex === index }"
+                            :aria-label="`Новость ${index + 1}`"
+                            @click="goToNews(index)"
+                        >{{ index + 1 }}</button>
                     </div>
                 </div>
             </section>
 
-            <!-- Shopping information -->
-            <section class="experience">
-                <h2>КАК ВЫБРАТЬ</h2>
-                <div class="stats">
-                    <div v-for="step in shoppingSteps" :key="step.title" class="stat-item">
-                        <div class="stat-number">{{ step.title }}</div>
-                        <div class="stat-label">{{ step.description }}</div>
+            <!-- Categories Section -->
+            <section v-if="categories.length" id="categories" class="categories">
+                <div class="products-header">
+                    <h2 class="section-title products-title">ВЕРХНЯЯ ОДЕЖДА</h2>
+                    <div class="products-header-actions">
+                        <div v-if="canScrollCategories" class="carousel-controls" aria-label="Управление каруселью категорий">
+                            <button type="button" aria-label="Предыдущие категории" @click="scrollCategories(-1)">
+                                <span aria-hidden="true">‹</span>
+                            </button>
+                            <button type="button" aria-label="Следующие категории" @click="scrollCategories(1)">
+                                <span aria-hidden="true">›</span>
+                            </button>
+                        </div>
+                        <Link href="/catalog" class="products-all">Все →</Link>
+                    </div>
+                </div>
+
+                <div class="category-carousel">
+                    <div ref="categoryTrack" class="category-track" role="region" aria-roledescription="карусель" aria-label="Категории товаров">
+                        <Link v-for="category in categories" :key="category.id" :href="`/catalog?category_id=${category.id}`" class="category-card">
+                            <div class="category-image">
+                                <img v-if="category.image" :src="category.image" :alt="category.name" />
+                                <span v-else class="category-no-image" aria-hidden="true">{{ categoryInitial(category.name) }}</span>
+                            </div>
+                            <div class="category-info">
+                                <span class="category-name">{{ category.name }}</span>
+                                <span class="category-footer">
+                                    <span class="category-count">{{ category.products_count }} {{ modelsLabel(category.products_count) }}</span>
+                                    <span class="category-arrow" aria-hidden="true">→</span>
+                                </span>
+                            </div>
+                        </Link>
                     </div>
                 </div>
             </section>
 
             <!-- Products Section -->
             <section id="collection" class="products">
-                <h2 class="section-title">ТОВАРЫ ИЗ КАТАЛОГА</h2>
-                <p class="section-subtitle">Товары магазина с ценами и информацией о наличии.</p>
+                <div class="products-header">
+                    <h2 class="section-title products-title">РЕКОМЕНДУЕМЫЕ ПОДБОРКИ</h2>
+                    <div class="products-header-actions">
+                        <div v-if="canScrollProducts" class="carousel-controls" aria-label="Управление каруселью товаров">
+                            <button type="button" aria-label="Предыдущие товары" @click="scrollProducts(-1)">
+                                <span aria-hidden="true">‹</span>
+                            </button>
+                            <button type="button" aria-label="Следующие товары" @click="scrollProducts(1)">
+                                <span aria-hidden="true">›</span>
+                            </button>
+                        </div>
+                        <Link href="/catalog" class="products-all">Все →</Link>
+                    </div>
+                </div>
 
                 <div v-if="products.length" class="product-carousel">
-                    <div v-if="products.length > 1" class="carousel-controls" aria-label="Управление каруселью товаров">
-                        <button type="button" aria-label="Предыдущие товары" @click="scrollProducts(-1)">
-                            <span aria-hidden="true">‹</span>
-                        </button>
-                        <button type="button" aria-label="Следующие товары" @click="scrollProducts(1)">
-                            <span aria-hidden="true">›</span>
-                        </button>
-                    </div>
-                    <div ref="productTrack" class="product-track" role="region" aria-roledescription="карусель" aria-label="Товары из каталога">
-                    <Link v-for="product in products" :key="product.id" :href="`/catalog/${product.id}`" class="product-card">
-                        <div class="product-image">
-                            <img v-if="product.images?.length" :src="product.images.find(image => image.is_main)?.thumbnail_url || product.images[0]?.thumbnail_url || product.images[0]?.url" :alt="product.title" />
-                            <span v-else class="product-no-image">Фото пока нет</span>
-                        </div>
-                        <div class="product-info">
-                            <div class="product-name">{{ product.title }}</div>
-                            <div class="product-price">{{ formatPrice(product.price) }}</div>
-                        </div>
-                    </Link>
+                    <div ref="productTrack" class="product-track" role="region" aria-roledescription="карусель" aria-label="Рекомендуемые подборки">
+                    <HomeProductCard v-for="product in products" :key="product.id" :product="product" />
                     </div>
                 </div>
                 <p v-else class="products-empty">Скоро здесь появятся товары из каталога.</p>
-                <div class="catalog-link-wrap"><Link href="/catalog" class="btn btn-primary">Перейти в каталог</Link></div>
             </section>
 
-            <section v-if="posts.length" id="news" class="news-section">
-                <h2 class="section-title">НОВОСТИ И АКЦИИ</h2>
-                <p class="section-subtitle">Следите за новыми предложениями салона.</p>
-                <div class="news-grid">
-                    <Link v-for="post in posts" :key="post.id" :href="`/news/${post.id}`" class="news-card">
-                        <img v-if="post.image_url" :src="post.image_url" :alt="post.title" class="news-image" />
-                        <div class="news-content">
-                            <span class="news-type" :class="post.type">{{ post.type === 'promotion' ? 'Акция' : 'Новость' }}</span>
-                            <h3>{{ post.title }}</h3>
-                            <p>{{ post.excerpt }}</p>
-                            <span class="news-more">Подробнее →</span>
+            <!-- Sale Section -->
+            <section v-if="saleProducts.length" id="sale" class="products products-sale">
+                <div class="products-header">
+                    <h2 class="section-title products-title">РАСПРОДАЖА</h2>
+                    <div class="products-header-actions">
+                        <div v-if="canScrollSale" class="carousel-controls" aria-label="Управление каруселью распродажи">
+                            <button type="button" aria-label="Предыдущие товары" @click="scrollSale(-1)">
+                                <span aria-hidden="true">‹</span>
+                            </button>
+                            <button type="button" aria-label="Следующие товары" @click="scrollSale(1)">
+                                <span aria-hidden="true">›</span>
+                            </button>
                         </div>
-                    </Link>
+                        <Link href="/catalog" class="products-all">Все →</Link>
+                    </div>
                 </div>
-                <div class="catalog-link-wrap"><Link href="/news" class="btn btn-primary">Все новости и акции</Link></div>
+
+                <div class="product-carousel">
+                    <div ref="saleTrack" class="product-track" role="region" aria-roledescription="карусель" aria-label="Товары по сниженной цене">
+                        <HomeProductCard v-for="product in saleProducts" :key="product.id" :product="product" />
+                    </div>
+                </div>
+            </section>
+
+            <!-- Recently Viewed Section -->
+            <section v-if="viewedProducts.length" id="recently-viewed" class="products products-viewed">
+                <div class="products-header">
+                    <h2 class="section-title products-title">ВЫ СМОТРЕЛИ</h2>
+                    <div class="products-header-actions">
+                        <div v-if="canScrollViewed" class="carousel-controls" aria-label="Управление каруселью просмотренных товаров">
+                            <button type="button" aria-label="Предыдущие товары" @click="scrollViewed(-1)">
+                                <span aria-hidden="true">‹</span>
+                            </button>
+                            <button type="button" aria-label="Следующие товары" @click="scrollViewed(1)">
+                                <span aria-hidden="true">›</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="product-carousel">
+                    <div ref="viewedTrack" class="product-track" role="region" aria-roledescription="карусель" aria-label="Недавно просмотренные товары">
+                        <HomeProductCard v-for="product in viewedProducts" :key="product.id" :product="product" />
+                    </div>
+                </div>
             </section>
 
             <!-- About Section -->
@@ -112,20 +172,26 @@
 
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import Contact from "@/pages/main/Contact.vue";
 import DefaultLayout from "@/pages/main/DefaultLayout.vue";
+import HomeProductCard from "@/components/HomeProductCard.vue";
+import { useRecentlyViewed } from '@/composables/useRecentlyViewed';
 
 interface Product {
     id: number;
     title: string;
     price: number | string;
+    old_price?: number | string | null;
+    colors?: string[];
     images: { url: string; thumbnail_url?: string; is_main: boolean }[];
 }
 
-interface ShoppingStep {
-    title: string;
-    description: string;
+interface Category {
+    id: number;
+    name: string;
+    products_count: number;
+    image?: string | null;
 }
 
 interface SitePostPreview {
@@ -134,24 +200,138 @@ interface SitePostPreview {
     title: string;
     excerpt: string | null;
     image_url: string | null;
+    published_at?: string | null;
 }
 
-const { products, posts } = defineProps<{ products: Product[]; posts: SitePostPreview[] }>();
-const productTrack = ref<HTMLElement | null>(null);
-const shoppingSteps: ShoppingStep[] = [
-    { title: 'Выберите модель', description: 'Изучите товары, цены и характеристики в каталоге.' },
-    { title: 'Найдите свой вариант', description: 'У некоторых моделей доступны размеры и цвета на выбор.' },
-    { title: 'Загляните в салон', description: 'Улан-Удэ, ул. Балтахинова, 36 · ежедневно 10:00–20:00.' },
-];
+const formatNewsDate = (value: string): string =>
+    new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
 
+const { products, saleProducts, categories, posts } = defineProps<{ products: Product[]; saleProducts: Product[]; categories: Category[]; posts: SitePostPreview[] }>();
+const productTrack = ref<HTMLElement | null>(null);
+const canScrollProducts = ref(false);
+const saleTrack = ref<HTMLElement | null>(null);
+const canScrollSale = ref(false);
+const viewedTrack = ref<HTMLElement | null>(null);
+const canScrollViewed = ref(false);
+const categoryTrack = ref<HTMLElement | null>(null);
+const canScrollCategories = ref(false);
+const newsTrack = ref<HTMLElement | null>(null);
+const activeNewsIndex = ref(0);
+const newsAutoplayTimer = ref<ReturnType<typeof setInterval> | null>(null);
+const lastNewsInteraction = ref(0);
+const loopedPosts = [...posts, ...posts, ...posts];
+
+const newsCardStep = (): number => {
+    const track = newsTrack.value;
+    const card = track?.querySelector('.news-card') as HTMLElement | null;
+    if (!track || !card) return 0;
+
+    const gapStyle = parseFloat(getComputedStyle(track).columnGap || getComputedStyle(track).gap);
+    const gap = Number.isNaN(gapStyle) ? 0 : gapStyle;
+    return card.offsetWidth + gap;
+};
+
+const newsSetWidth = (): number => newsCardStep() * posts.length;
+
+const handleNewsScroll = (): void => {
+    const track = newsTrack.value;
+    if (!track || !posts.length) return;
+
+    const setWidth = newsSetWidth();
+    if (!setWidth) return;
+
+    const scrollLeft = track.scrollLeft;
+    let target = scrollLeft;
+    if (scrollLeft < setWidth) {
+        target = scrollLeft + setWidth;
+    } else if (scrollLeft >= setWidth * 2) {
+        target = scrollLeft - setWidth;
+    }
+    if (target !== scrollLeft) {
+        track.scrollTo({ left: target, behavior: 'instant' as ScrollBehavior });
+    }
+
+    const step = newsCardStep();
+    if (step) {
+        activeNewsIndex.value = ((Math.round(target / step) % posts.length) + posts.length) % posts.length;
+    }
+};
+
+const goToNews = (index: number): void => {
+    const track = newsTrack.value;
+    const step = newsCardStep();
+    const setWidth = newsSetWidth();
+    if (!track || !step || !setWidth) return;
+
+    track.scrollTo({ left: setWidth + index * step, behavior: 'smooth' });
+    activeNewsIndex.value = index;
+    startNewsAutoplay();
+};
+
+const NEWS_AUTOPLAY_MS = 5000;
+
+const startNewsAutoplay = (): void => {
+    if (newsAutoplayTimer.value) {
+        clearInterval(newsAutoplayTimer.value);
+    }
+    if (posts.length < 2) return;
+
+    newsAutoplayTimer.value = setInterval(() => {
+        const track = newsTrack.value;
+        const step = newsCardStep();
+        const setWidth = newsSetWidth();
+        if (!track || !step || !setWidth || document.hidden) return;
+        if (Date.now() - lastNewsInteraction.value < 3000) return;
+
+        let left = track.scrollLeft;
+        if (left >= setWidth * 2) {
+            track.scrollTo({ left: left - setWidth, behavior: 'instant' as ScrollBehavior });
+            left -= setWidth;
+        }
+
+        const maxLeft = track.scrollWidth - track.clientWidth;
+        const next = Math.min(left + step, maxLeft);
+        if (next > track.scrollLeft + 1) {
+            track.scrollTo({ left: next, behavior: 'smooth' });
+        }
+    }, NEWS_AUTOPLAY_MS);
+};
+
+const pauseNewsAutoplay = (): void => {
+    lastNewsInteraction.value = Date.now();
+    if (newsAutoplayTimer.value) {
+        clearInterval(newsAutoplayTimer.value);
+        newsAutoplayTimer.value = null;
+    }
+};
+
+const noteNewsInteraction = (): void => {
+    lastNewsInteraction.value = Date.now();
+};
+
+onMounted(() => {
+    nextTick(() => {
+        const track = newsTrack.value;
+        if (track && posts.length) {
+            track.scrollTo({ left: newsSetWidth(), behavior: 'instant' as ScrollBehavior });
+        }
+        recentlyViewed.load();
+        nextTick(updateScrollStates);
+        startNewsAutoplay();
+    });
+    window.addEventListener('resize', updateScrollStates);
+});
+
+onUnmounted(() => {
+    window.removeEventListener('resize', updateScrollStates);
+    pauseNewsAutoplay();
+});
 const features: string[] = [
     'Салон меха и верхней одежды в центре Улан-Удэ.',
     'Адрес: ул. Балтахинова, 36, рядом с остановкой «Центральный рынок».',
     'Открыты ежедневно с 10:00 до 20:00.',
     'Перед поездкой можно уточнить наличие модели по телефону.',
 ];
-
-const formatPrice = (price: number | string): string => `${new Intl.NumberFormat('ru-RU').format(Number(price))} ₽`;
 
 const scrollProducts = (direction: -1 | 1): void => {
     const track = productTrack.value;
@@ -160,11 +340,61 @@ const scrollProducts = (direction: -1 | 1): void => {
     track.scrollBy({ left: direction * track.clientWidth * 0.85, behavior: 'smooth' });
 };
 
-const scrollToSection = (id: string): void => {
-    const el = document.getElementById(id);
-    if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+const scrollSale = (direction: -1 | 1): void => {
+    const track = saleTrack.value;
+    if (!track) return;
+
+    track.scrollBy({ left: direction * track.clientWidth * 0.85, behavior: 'smooth' });
+};
+
+const scrollViewed = (direction: -1 | 1): void => {
+    const track = viewedTrack.value;
+    if (!track) return;
+
+    track.scrollBy({ left: direction * track.clientWidth * 0.85, behavior: 'smooth' });
+};
+
+const scrollCategories = (direction: -1 | 1): void => {
+    const track = categoryTrack.value;
+    if (!track) return;
+
+    track.scrollBy({ left: direction * track.clientWidth * 0.85, behavior: 'smooth' });
+};
+
+const updateScrollStates = (): void => {
+    const tracks: [HTMLElement | null, typeof canScrollProducts][] = [
+        [productTrack.value, canScrollProducts],
+        [saleTrack.value, canScrollSale],
+        [viewedTrack.value, canScrollViewed],
+        [categoryTrack.value, canScrollCategories],
+    ];
+
+    for (const [track, state] of tracks) {
+        state.value = !!track && track.scrollWidth > track.clientWidth + 4;
     }
+};
+
+const recentlyViewed = useRecentlyViewed();
+
+const viewedProducts = computed(() =>
+    recentlyViewed.items.value.map((item) => ({
+        id: item.id,
+        title: item.title,
+        price: item.price,
+        old_price: item.old_price ?? null,
+        colors: [],
+        images: item.image ? [{ url: item.image, thumbnail_url: item.image, is_main: true }] : [],
+    }))
+);
+
+const categoryInitial = (name: string): string => name.trim().charAt(0).toUpperCase();
+
+const modelsLabel = (count: number): string => {
+    const mod10 = count % 10;
+    const mod100 = count % 100;
+    if (mod10 === 1 && mod100 !== 11) return 'модель';
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'модели';
+    return 'моделей';
 };
 
 </script>
@@ -189,83 +419,6 @@ section {
     scroll-margin-top: 120px;
 }
 
-/* Hero Section */
-.hero {
-    min-height: 100vh;
-    background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.4)),
-    linear-gradient(135deg, #000000 0%, #1a1a1a 50%, #000000 100%);
-    background-size: cover;
-    background-position: center;
-    background-attachment: fixed;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-    padding-top: 120px;
-}
-
-.hero-content {
-    text-align: center;
-    color: #ffffff;
-    max-width: 900px;
-    padding: 20px;
-}
-
-.hero h1 {
-    font-size: 64px;
-    font-weight: 700;
-    margin-bottom: 20px;
-    letter-spacing: 4px;
-    text-transform: uppercase;
-}
-
-.hero .subtitle {
-    font-size: 24px;
-    margin-bottom: 15px;
-    font-weight: 300;
-    letter-spacing: 2px;
-}
-
-.hero .description {
-    font-size: 18px;
-    margin-bottom: 40px;
-    line-height: 1.8;
-}
-
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(30px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.animate-fade-in-up {
-    animation: fadeInUp 1s ease;
-}
-
-.animate-fade-in-up-delay-1 {
-    animation: fadeInUp 1.2s ease;
-}
-
-.animate-fade-in-up-delay-2 {
-    animation: fadeInUp 1.4s ease;
-}
-
-.animate-fade-in-up-delay-3 {
-    animation: fadeInUp 1.6s ease;
-}
-
-.cta-buttons {
-    display: flex;
-    gap: 20px;
-    justify-content: center;
-    flex-wrap: wrap;
-}
-
 .btn {
     padding: 18px 45px;
     text-decoration: none;
@@ -279,79 +432,179 @@ section {
 }
 
 .btn-primary {
-    background: #ffffff;
-    color: #000000;
-    border-color: #ffffff;
+    background: #111111;
+    color: #ffffff;
+    border-color: #111111;
 }
 
 .btn-primary:hover {
     background: transparent;
-    color: #ffffff;
+    color: #111111;
 }
 
-.btn-secondary {
-    background: transparent;
-    color: #ffffff;
-    border-color: #ffffff;
+/* Categories Section */
+.categories {
+    padding: 100px 80px;
+    background: #f8f8f8;
 }
 
-.btn-secondary:hover {
-    background: #ffffff;
-    color: #000000;
+.categories .products-header {
+    margin-bottom: 30px;
 }
 
-/* Experience Section */
-.experience {
-    background: #000000;
-    color: #ffffff;
-    padding: 80px 80px;
-    text-align: center;
-}
-
-.experience h2 {
-    font-size: 48px;
-    margin-bottom: 60px;
-    font-weight: 700;
-    letter-spacing: 3px;
-}
-
-.stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 60px;
-    max-width: 1200px;
+.category-carousel {
+    max-width: 1400px;
     margin: 0 auto;
 }
 
-.stat-item {
-    padding: 40px 20px;
-    border: 2px solid #ffffff;
-    transition: all 0.3s;
+.category-track {
+    display: flex;
+    gap: 24px;
+    overflow-x: auto;
+    padding: 4px 4px 18px;
+    scroll-behavior: smooth;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
 }
 
-.stat-item:hover {
+.category-track::-webkit-scrollbar {
+    display: none;
+}
+
+.category-card {
+    flex: 0 0 calc((100% - 72px) / 4);
+    min-width: 240px;
     background: #ffffff;
-    color: #000000;
-    transform: translateY(-10px);
+    color: #111111;
+    border: 1px solid #ececec;
+    border-radius: 14px;
+    overflow: hidden;
+    text-decoration: none;
+    scroll-snap-align: start;
+    transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
 }
 
-.stat-number {
-    font-size: clamp(24px, 3vw, 36px);
-    font-weight: 700;
-    margin-bottom: 15px;
-    line-height: 1.2;
+.category-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.1);
+    border-color: #d5c9b5;
 }
 
-.stat-label {
-    font-size: 18px;
-    letter-spacing: 1px;
+.category-image {
+    position: relative;
+    width: 100%;
+    height: 200px;
+    background: linear-gradient(135deg, #f3ede1 0%, #e8dfcd 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.category-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+}
+
+.category-card:hover .category-image img {
+    transform: scale(1.04);
+}
+
+.category-no-image {
+    font-size: 64px;
     font-weight: 300;
+    color: rgba(139, 107, 53, 0.35);
+    line-height: 1;
+}
+
+.category-info {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px 22px 22px;
+}
+
+.category-name {
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0.3px;
+}
+
+.category-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.category-count {
+    font-size: 13px;
+    color: #8b6b35;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.category-arrow {
+    font-size: 20px;
+    color: #111111;
+    transition: transform 0.3s;
+}
+
+.category-card:hover .category-arrow {
+    transform: translateX(4px);
 }
 
 /* Products Section */
 .products {
     padding: 100px 80px;
     background: #ffffff;
+}
+
+.products-sale {
+    background: #f8f8f8;
+}
+
+.products-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    max-width: 1400px;
+    margin: 0 auto 30px;
+}
+
+.products-title {
+    text-align: left;
+    margin-bottom: 0;
+}
+
+.products-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.products-header-actions .carousel-controls {
+    margin-bottom: 0;
+}
+
+.products-all {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: #111111;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.2s;
+}
+
+.products-all:hover {
+    color: #8b6b35;
 }
 
 .section-title {
@@ -417,182 +670,145 @@ section {
     overscroll-behavior-x: contain;
 }
 
-.product-card {
-    flex: 0 0 calc((100% - 72px) / 4);
-    min-width: 230px;
-    background: #000000;
-    color: #ffffff;
-    overflow: hidden;
-    transition: all 0.3s;
+.products-empty { max-width: 1400px; margin: 0 auto; color: #666; text-align: center; }
+
+.news-section {
+    padding: 90px 0;
+    background: #f5f5f5;
+}
+
+.news-carousel {
+    position: relative;
+    width: 100%;
+}
+
+.news-dots {
+    position: absolute;
+    left: 50%;
+    bottom: 28px;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.news-dot {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 8px;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(6px);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
+    transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+
+.news-dot:hover {
+    background: rgba(255, 255, 255, 0.35);
+    color: #fff;
+}
+
+.news-dot.active {
+    background: #fff;
+    color: #111;
+    transform: scale(1.1);
+}
+
+.news-track {
+    display: flex;
+    gap: 0;
+    overflow-x: auto;
+    padding: 4px 0 18px;
+    scroll-behavior: smooth;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+}
+
+.news-track::-webkit-scrollbar {
+    display: none;
+}
+
+.news-card {
+    position: relative;
+    flex: 0 0 100%;
+    min-width: 0;
+    aspect-ratio: 21 / 9;
+    max-height: 560px;
+    display: block;
+    overflow: hidden;
+    background: #111;
+    color: #fff;
     text-decoration: none;
     scroll-snap-align: start;
 }
 
-.product-card:hover {
-    transform: translateY(-10px);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
-}
-
-.product-image {
-    width: 100%;
-    height: 350px;
-    background: linear-gradient(135deg, #1a1a1a, #2a2a2a);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 64px;
-    transition: all 0.3s;
-    position: relative;
-}
-
-.product-image img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-}
-
-.product-no-image {
-    color: #cccccc;
-    font-size: 16px;
-    letter-spacing: 1px;
-}
-
-.favorite-btn {
-    position: absolute;
-    top: 15px;
-    right: 15px;
-    background: rgba(255, 255, 255, 0.9);
-    border: none;
-    border-radius: 50%;
-    width: 50px;
-    height: 50px;
-    font-size: 24px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.3s;
-    z-index: 10;
-}
-
-.favorite-btn:hover {
-    transform: scale(1.15);
-    background: rgba(255, 255, 255, 1);
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-}
-
-.favorite-btn.active {
-    animation: heartbeat 0.3s ease;
-}
-
-@keyframes heartbeat {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.2); }
-}
-
-.product-card:hover .product-image {
-    background: linear-gradient(135deg, #2a2a2a, #3a3a3a);
-}
-
-.product-info {
-    padding: 30px;
-}
-
-.product-name {
-    font-size: 22px;
-    font-weight: 700;
-    margin-bottom: 10px;
-    letter-spacing: 1px;
-}
-
-.product-description {
-    font-size: 15px;
-    color: #cccccc;
-    line-height: 1.6;
-}
-
-.product-price {
-    font-size: 20px;
-    font-weight: 700;
-    margin-top: 14px;
-}
-
-.products-empty { max-width: 1400px; margin: 0 auto; color: #666; text-align: center; }
-
-.catalog-link-wrap {
-    display: flex;
-    justify-content: center;
-    margin-top: 50px;
-}
-
-.news-section {
-    padding: 90px 80px;
-    background: #f5f5f5;
-}
-
-.news-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 28px;
-    max-width: 1400px;
-    margin: 0 auto;
-}
-
-.news-card {
-    display: flex;
-    flex-direction: column;
-    background: #fff;
-    color: #111;
-    text-decoration: none;
-    border: 1px solid #ddd;
-    transition: transform .2s ease, box-shadow .2s ease;
-}
-
-.news-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, .12);
+.news-card:hover .news-image {
+    transform: scale(1.04);
 }
 
 .news-image {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    height: 220px;
+    height: 100%;
     object-fit: cover;
-    background: #eee;
+    background: #2a2a2a;
+    transition: transform .5s ease;
 }
 
-.news-content {
+.news-image-empty {
     display: flex;
-    flex: 1;
+    align-items: center;
+    justify-content: center;
+    color: #777;
+    font-size: 14px;
+    letter-spacing: 1px;
+}
+
+.news-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    padding: 26px;
+    justify-content: flex-end;
+    padding: 36px 32px 30px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.25) 45%, transparent 75%);
 }
 
 .news-type {
+    align-self: flex-start;
     margin-bottom: 12px;
-    color: #8b6b35;
+    padding: 6px 14px;
+    background: #8b6b35;
+    color: #fff;
     font-size: 12px;
     font-weight: 700;
     letter-spacing: 1px;
     text-transform: uppercase;
 }
 
-.news-content h3 {
+.news-overlay h3 {
     margin-bottom: 10px;
-    font-size: 22px;
-    line-height: 1.3;
-}
-
-.news-content p {
-    color: #555;
-    line-height: 1.6;
-}
-
-.news-more {
-    margin-top: auto;
-    padding-top: 20px;
+    font-size: 28px;
     font-weight: 700;
+    line-height: 1.25;
+    color: #fff;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.news-date {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.75);
+    letter-spacing: 0.5px;
 }
 
 /* About Section */
@@ -662,20 +878,12 @@ section {
 
 /* Tablet Styles */
 @media (max-width: 1024px) {
-    .hero h1 {
-        font-size: 48px;
-    }
-
-    .hero .subtitle {
-        font-size: 20px;
-    }
-
-    .products, .about, .experience, .news-section {
+    .products, .about, .categories {
         padding: 80px 40px;
     }
 
-    .stats {
-        gap: 40px;
+    .news-section {
+        padding: 80px 0;
     }
 
     .about-content {
@@ -686,32 +894,7 @@ section {
 /* Mobile Styles */
 @media (max-width: 768px) {
     section {
-        scroll-margin-top: 80px;
-    }
-
-    .hero {
-        min-height: 100vh;
-        background-attachment: scroll;
-        padding-top: 100px;
-    }
-
-    .hero h1 {
-        font-size: 36px;
-        letter-spacing: 2px;
-    }
-
-    .hero .subtitle {
-        font-size: 18px;
-    }
-
-    .hero .description {
-        font-size: 16px;
-    }
-
-    .cta-buttons {
-        flex-direction: column;
-        align-items: stretch;
-        padding: 0 20px;
+        scroll-margin-top: 130px;
     }
 
     .btn {
@@ -719,25 +902,20 @@ section {
         font-size: 15px;
     }
 
-    .experience, .products, .about, .news-section {
+    .products, .about, .categories {
         padding: 60px 20px;
     }
 
-    .section-title, .about h2, .experience h2 {
+    .news-section {
+        padding: 60px 0;
+    }
+
+    .section-title, .about h2 {
         font-size: 32px;
     }
 
     .section-subtitle {
         font-size: 16px;
-    }
-
-    .stats {
-        grid-template-columns: 1fr;
-        gap: 30px;
-    }
-
-    .stat-number {
-        font-size: 28px;
     }
 
     .product-track {
@@ -746,12 +924,30 @@ section {
         padding-right: 20px;
     }
 
-    .product-card {
-        flex-basis: min(82vw, 340px);
+    .category-track {
+        gap: 16px;
+        margin-right: -20px;
+        padding-right: 20px;
     }
 
-    .product-image {
-        height: 300px;
+    .category-card {
+        flex-basis: min(78vw, 300px);
+        min-width: 0;
+        min-height: 150px;
+    }
+
+    .news-card {
+        height: 70vh;
+        min-height: 340px;
+        aspect-ratio: auto;
+    }
+
+    .news-overlay {
+        padding: 24px 20px 22px;
+    }
+
+    .news-overlay h3 {
+        font-size: 20px;
     }
 
     .about-content {
@@ -771,28 +967,8 @@ section {
 
 /* Small Mobile */
 @media (max-width: 480px) {
-    .hero h1 {
+    .section-title, .about h2 {
         font-size: 28px;
-    }
-
-    .hero .subtitle {
-        font-size: 16px;
-    }
-
-    .section-title, .about h2, .experience h2 {
-        font-size: 28px;
-    }
-
-    .stat-item {
-        padding: 30px 15px;
-    }
-
-    .product-info {
-        padding: 20px;
-    }
-
-    .product-name {
-        font-size: 20px;
     }
 }
 
@@ -801,19 +977,22 @@ section {
     section {
         scroll-margin-top: 150px;
     }
-
-    .hero {
-        padding-top: 150px;
-    }
 }
 /* Ultra Small Mobile */
 @media (max-width: 268px) {
     section {
         scroll-margin-top: 170px;
     }
+}
 
-    .hero {
-        padding-top: 170px;
+/* First section sits under the fixed header */
+.news-section-top {
+    padding-top: 150px;
+}
+
+@media (max-width: 768px) {
+    .news-section-top {
+        padding-top: 130px;
     }
 }
 </style>
