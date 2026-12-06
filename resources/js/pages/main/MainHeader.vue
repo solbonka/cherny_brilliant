@@ -967,35 +967,39 @@ header.scrolled {
 }
 
 @media (max-width: 768px) {
+    .announcement-bar {
+        font-size: 11px;
+        letter-spacing: 1px;
+        padding: 8px 12px;
+    }
+
     .header-container {
-        padding: 15px 20px;
+        padding: 10px 14px;
         grid-template-columns: auto 1fr auto;
     }
 
     .logo-center {
-        min-width: 200px;
+        min-width: 0;
     }
 
     .header-actions {
-        gap: 4px;
-        row-gap: 4px;
-        flex-wrap: wrap;
-        max-width: 100px;
+        gap: 2px;
+        justify-self: end;
     }
 
     .icon-btn {
-        width: 30px;
-        height: 30px;
+        width: 34px;
+        height: 34px;
     }
 
     .header-left .icon-btn {
-        width: 30px;
-        height: 30px;
+        width: 34px;
+        height: 34px;
     }
 
     .header-left .icon-btn svg {
-        width: 20px;
-        height: 20px;
+        width: 22px;
+        height: 22px;
     }
 
     .sidebar {

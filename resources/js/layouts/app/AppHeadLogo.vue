@@ -6,11 +6,6 @@
             class="logo logo-full"
         />
     </span>
-    <img
-        src="/app/logo_diamond.png"
-        alt="Черный Бриллиант"
-        class="logo logo-icon"
-    />
 </template>
 
 <script lang="ts">
@@ -34,20 +29,9 @@ export default {
     width: min(34vw, 460px);
 }
 
-.logo-icon {
-    display: none;
-    height: 34px;
-    width: auto;
-    filter: invert(1);
-}
-
 @media (max-width: 768px) {
     .logo-full {
-        display: none;
-    }
-
-    .logo-icon {
-        display: block;
+        width: min(30vw, 140px);
     }
 }
 </style>
