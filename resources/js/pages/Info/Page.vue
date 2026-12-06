@@ -118,7 +118,7 @@ const props = defineProps<{
     }
 
     .page-title {
-        font-size: 24px;
+        font-size: 22px;
     }
 
     .info-block {

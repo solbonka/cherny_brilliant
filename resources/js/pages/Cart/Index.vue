@@ -663,7 +663,7 @@ const submitOrder = () => {
 
 @media (max-width: 640px) {
     .container { padding: 0 20px; }
-    .page-title { font-size: 26px; }
+    .page-title { font-size: 24px; }
     .cart-item { grid-template-columns: 100px 1fr; }
     .item-controls { grid-column: 1 / -1; align-items: center; justify-content: space-between; flex-direction: row; }
     .checkout-modal { padding: 32px 24px; }

@@ -676,7 +676,7 @@ onMounted(async () => {
     }
 
     .favorite-header h1 {
-        font-size: 24px;
+        font-size: 22px;
         letter-spacing: 1px;
     }
 

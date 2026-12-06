@@ -911,7 +911,7 @@ section {
     }
 
     .section-title, .about h2 {
-        font-size: 26px;
+        font-size: 22px;
     }
 
     .section-subtitle {
@@ -968,7 +968,7 @@ section {
 /* Small Mobile */
 @media (max-width: 480px) {
     .section-title, .about h2 {
-        font-size: 22px;
+        font-size: 20px;
     }
 }
 

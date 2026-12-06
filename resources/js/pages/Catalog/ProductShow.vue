@@ -768,12 +768,12 @@ const addToCart = () => {
 
 @media (max-width: 640px) {
     .container { padding: 0 20px; }
-    .info .title { font-size: 20px; }
-    .price { font-size: 20px; }
+    .info .title { font-size: 18px; }
+    .price { font-size: 18px; }
     .thumbs img { width: 64px; height: 64px; }
     .quantity-block { flex-direction: column; align-items: stretch; }
     .quantity-selector { justify-content: center; }
-    .related-title { font-size: 18px; }
+    .related-title { font-size: 16px; }
     .product-track :deep(.product-item) { flex-basis: min(78vw, 300px); }
 }
 </style>
