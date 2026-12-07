@@ -865,11 +865,12 @@ const submitQuestion = async (): Promise<void> => {
 .question-modal {
     position: fixed;
     inset: 0;
-    z-index: 100;
+    z-index: 2000;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 20px;
+    overflow-y: auto;
     background: rgba(0, 0, 0, 0.6);
     backdrop-filter: blur(4px);
 }
@@ -877,6 +878,7 @@ const submitQuestion = async (): Promise<void> => {
     position: relative;
     width: 100%;
     max-width: 440px;
+    margin: auto;
     background: #ffffff;
     border-radius: 16px;
     padding: 32px 28px 28px;
