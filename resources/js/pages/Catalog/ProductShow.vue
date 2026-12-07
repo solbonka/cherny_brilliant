@@ -251,15 +251,6 @@ const COLOR_HEX_MAP: Record<string, string> = {
 const colorHex = (name: string): string =>
     COLOR_HEX_MAP[name.trim().toLowerCase()] ?? '#cccccc';
 
-const whatsappLink = computed(() => {
-    const details = [
-        selectedSize.value ? `размер ${selectedSize.value}` : null,
-        selectedColor.value ? `цвет: ${selectedColor.value}` : null,
-    ].filter(Boolean).join(', ');
-    const text = `Здравствуйте! Интересует товар: ${props.product.title}${details ? ` (${details})` : ''}`;
-    return `https://wa.me/79025647339?text=${encodeURIComponent(text)}`;
-});
-
 const addToCart = () => {
     for (let i = 0; i < Math.min(quantity.value, availableStock()); i++) {
         const variant = selectedVariant.value;
@@ -270,6 +261,81 @@ const addToCart = () => {
     setTimeout(() => addedToCart.value = false, 2000);
 
     quantity.value = 1;
+};
+
+const isQuestionModalOpen = ref(false);
+const questionStatus = ref<'idle' | 'sending' | 'success' | 'error'>('idle');
+const questionErrorText = ref('');
+const questionErrors = ref<Record<string, string>>({});
+const questionForm = ref({ name: '', phone: '', message: '' });
+
+const questionDetails = (): string => {
+    const details = [
+        selectedSize.value ? `размер ${selectedSize.value}` : null,
+        selectedColor.value ? `цвет: ${selectedColor.value}` : null,
+    ].filter(Boolean).join(', ');
+    return details;
+};
+
+const openQuestionModal = (): void => {
+    questionStatus.value = 'idle';
+    questionErrorText.value = '';
+    questionErrors.value = {};
+    isQuestionModalOpen.value = true;
+};
+
+const closeQuestionModal = (): void => {
+    isQuestionModalOpen.value = false;
+    questionForm.value = { name: '', phone: '', message: '' };
+    questionErrors.value = {};
+    questionErrorText.value = '';
+    questionStatus.value = 'idle';
+};
+
+const submitQuestion = async (): Promise<void> => {
+    questionStatus.value = 'sending';
+    questionErrorText.value = '';
+    questionErrors.value = {};
+
+    try {
+        const response = await fetch('/product-questions', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify({
+                product_id: props.product.id,
+                name: questionForm.value.name || null,
+                phone: questionForm.value.phone || null,
+                message: questionForm.value.message,
+                details: questionDetails() || null,
+            }),
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (response.status === 422 && data.errors) {
+            questionErrors.value = Object.fromEntries(
+                Object.entries(data.errors).map(([key, value]) => [key, Array.isArray(value) ? value[0] : String(value)])
+            );
+            questionStatus.value = 'error';
+            questionErrorText.value = 'Проверьте поля формы.';
+            return;
+        }
+
+        if (!response.ok) {
+            questionStatus.value = 'error';
+            questionErrorText.value = data.message || 'Не удалось отправить вопрос. Попробуйте позже.';
+            return;
+        }
+
+        questionStatus.value = 'success';
+    } catch {
+        questionStatus.value = 'error';
+        questionErrorText.value = 'Не удалось отправить вопрос. Проверьте соединение и попробуйте ещё раз.';
+    }
 };
 </script>
 
@@ -412,9 +478,9 @@ const addToCart = () => {
                             {{ addedToCart ? '✓ Добавлено в корзину' : 'В корзину' }}
                         </button>
 
-                        <a :href="whatsappLink" target="_blank" rel="noopener" class="ask-btn">
+                        <button type="button" @click="openQuestionModal" class="ask-btn">
                             Задать вопрос о товаре
-                        </a>
+                        </button>
                     </div>
                 </div>
 
@@ -447,6 +513,45 @@ const addToCart = () => {
                         </div>
                     </div>
                 </section>
+            </div>
+        </div>
+
+        <div v-if="isQuestionModalOpen" class="question-modal" @click.self="closeQuestionModal">
+            <div class="question-modal-content">
+                <button type="button" class="question-modal-close" @click="closeQuestionModal" aria-label="Закрыть">×</button>
+
+                <template v-if="questionStatus !== 'success'">
+                    <h3 class="question-modal-title">Вопрос о товаре</h3>
+                    <p class="question-modal-subtitle">{{ product.title }}</p>
+
+                    <form class="question-form" @submit.prevent="submitQuestion">
+                        <label class="question-field">
+                            <span>Ваше имя</span>
+                            <input v-model="questionForm.name" type="text" maxlength="255" autocomplete="name" />
+                        </label>
+                        <label class="question-field">
+                            <span>Телефон</span>
+                            <input v-model="questionForm.phone" type="tel" maxlength="32" autocomplete="tel" placeholder="+7 ..." />
+                        </label>
+                        <label class="question-field">
+                            <span>Сообщение <em>*</em></span>
+                            <textarea v-model="questionForm.message" rows="4" maxlength="2000" required placeholder="Ваш вопрос..."></textarea>
+                            <small v-if="questionErrors.message" class="question-error">{{ questionErrors.message }}</small>
+                        </label>
+
+                        <p v-if="questionStatus === 'error'" class="question-error">{{ questionErrorText }}</p>
+
+                        <button type="submit" class="question-submit" :disabled="questionStatus === 'sending'">
+                            {{ questionStatus === 'sending' ? 'Отправка...' : 'Отправить' }}
+                        </button>
+                    </form>
+                </template>
+
+                <div v-else class="question-success">
+                    <p class="question-success-title">Спасибо!</p>
+                    <p class="question-success-text">Ваш вопрос отправлен. Мы ответим вам в ближайшее время.</p>
+                    <button type="button" class="question-submit" @click="closeQuestionModal">Закрыть</button>
+                </div>
             </div>
         </div>
     </DefaultLayout>
@@ -756,6 +861,90 @@ const addToCart = () => {
 .product-track::-webkit-scrollbar { display: none; }
 .product-track :deep(.product-item) { flex: 0 0 calc((100% - 60px) / 4); min-width: 220px; }
 .product-track :deep(.product-image) { height: 320px; }
+
+.question-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+}
+.question-modal-content {
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 32px 28px 28px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.25);
+}
+.question-modal-close {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    border: none;
+    background: transparent;
+    font-size: 28px;
+    line-height: 1;
+    color: #999;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+.question-modal-close:hover { color: #111111; }
+.question-modal-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #111111;
+    margin-bottom: 4px;
+}
+.question-modal-subtitle {
+    font-size: 14px;
+    color: #888;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #ececec;
+}
+.question-form { display: flex; flex-direction: column; gap: 14px; }
+.question-field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600; color: #444; }
+.question-field em { color: #c0392b; font-style: normal; }
+.question-field input,
+.question-field textarea {
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 400;
+    color: #111111;
+    padding: 12px 14px;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    background: #fafafa;
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+    resize: vertical;
+}
+.question-field input:focus,
+.question-field textarea:focus { border-color: #111111; background: #ffffff; }
+.question-error { color: #c0392b; font-size: 13px; }
+.question-submit {
+    margin-top: 6px;
+    padding: 14px 24px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #ffffff;
+    background: #111111;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.question-submit:hover:not(:disabled) { background: #8b6b35; }
+.question-submit:disabled { background: #cccccc; cursor: not-allowed; }
+.question-success { text-align: center; padding: 12px 0 4px; }
+.question-success-title { font-size: 24px; font-weight: 700; color: #111111; margin-bottom: 8px; }
+.question-success-text { font-size: 15px; color: #555; margin-bottom: 20px; }
 
 @media (max-width: 1024px) {
     .product-grid { grid-template-columns: 1fr; gap: 40px; }

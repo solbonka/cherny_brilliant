@@ -113,4 +113,6 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    'question_to' => env('PRODUCT_QUESTION_EMAIL'),
+
 ];

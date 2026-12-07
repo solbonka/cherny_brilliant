@@ -5,6 +5,7 @@ use App\Http\Controllers\web\AccountController;
 use App\Http\Controllers\web\CatalogController;
 use App\Http\Controllers\web\FavoritesController;
 use App\Http\Controllers\web\OrderController;
+use App\Http\Controllers\web\ProductQuestionController;
 use App\Http\Controllers\web\HomeController;
 use App\Http\Controllers\web\InfoController;
 use App\Http\Controllers\web\SearchController;
@@ -18,6 +19,7 @@ Route::get('/favorites', [FavoritesController::class, 'index'])->name('favorites
 Route::get('/cart', [CartController::class, 'index'])->name('cart');
 Route::get('/api/cart/quote', [CartController::class, 'quote'])->middleware('throttle:20,1');
 Route::post('/orders', [OrderController::class, 'store'])->middleware('throttle:5,1')->name('orders.store');
+Route::post('/product-questions', [ProductQuestionController::class, 'store'])->middleware('throttle:10,1')->name('product-questions.store');
 Route::middleware('auth')->prefix('account')->name('account.')->group(function () {
     Route::get('/', [AccountController::class, 'index'])->name('index');
     Route::put('/profile', [AccountController::class, 'updateProfile'])->name('profile.update');
