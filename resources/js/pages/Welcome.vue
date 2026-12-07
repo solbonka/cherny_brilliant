@@ -1,4 +1,3 @@
-<!-- App.vue -->
 <template>
     <DefaultLayout>
         <Head title="ЧЕРНЫЙ БРИЛЛИАНТ"></Head>
@@ -87,7 +86,7 @@
 
                 <div v-if="products.length" class="product-carousel">
                     <div ref="productTrack" class="product-track" role="region" aria-roledescription="карусель" aria-label="Рекомендуемые подборки">
-                    <HomeProductCard v-for="product in products" :key="product.id" :product="product" />
+                        <HomeProductCard v-for="product in products" :key="product.id" :product="product" />
                     </div>
                 </div>
                 <p v-else class="products-empty">Скоро здесь появятся товары из каталога.</p>
@@ -1022,4 +1021,289 @@ section {
         padding-top: 130px;
     }
 }
+
+
+/* =========================================
+   MOBILE RESPONSIVE — BLACK DIAMOND
+   Дополнительные переопределения мобильной версии
+========================================= */
+
+@media (max-width: 768px) {
+    .black-diamond-site {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: clip;
+    }
+
+    section {
+        scroll-margin-top: 100px;
+    }
+
+    .products,
+    .categories,
+    .about {
+        padding: 44px 16px;
+    }
+
+    /* Новости */
+    .news-section {
+        padding: 0;
+    }
+
+    .news-section-top {
+        padding-top: 110px;
+    }
+
+    .news-card {
+        height: auto;
+        min-height: 0;
+        aspect-ratio: 4 / 5;
+        max-height: 520px;
+    }
+
+    .news-overlay {
+        padding: 24px 18px 48px;
+    }
+
+    .news-overlay h3 {
+        font-size: clamp(18px, 5vw, 24px);
+        line-height: 1.3;
+    }
+
+    .news-type {
+        font-size: 11px;
+        padding: 5px 10px;
+        margin-bottom: 8px;
+    }
+
+    .news-date {
+        font-size: 12px;
+    }
+
+    .news-dots {
+        bottom: 12px;
+        gap: 6px;
+    }
+
+    /* Заголовки секций */
+    .products-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .products-title {
+        flex: 1 1 100%;
+        font-size: 21px;
+        line-height: 1.25;
+        letter-spacing: 1px;
+        text-align: left;
+        margin: 0;
+    }
+
+    .products-header-actions {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .products-all {
+        font-size: 14px;
+    }
+
+    .carousel-controls {
+        gap: 6px;
+    }
+
+    .carousel-controls button {
+        width: 34px;
+        height: 34px;
+    }
+
+    .carousel-controls button span {
+        font-size: 22px;
+    }
+
+    /* Карусели товаров и категорий */
+    .product-carousel,
+    .category-carousel {
+        width: 100%;
+        max-width: 100%;
+        overflow: visible;
+    }
+
+    .product-track,
+    .category-track {
+        display: flex;
+        gap: 12px;
+        width: 100%;
+        margin-right: -16px;
+        padding: 4px 16px 16px 2px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        scroll-behavior: smooth;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .product-track::-webkit-scrollbar,
+    .category-track::-webkit-scrollbar {
+        display: none;
+    }
+
+    .product-track > * {
+        flex: 0 0 min(78vw, 290px);
+        max-width: min(78vw, 290px);
+        min-width: 0;
+        scroll-snap-align: start;
+    }
+
+    /* Категории */
+    .category-card {
+        flex: 0 0 min(76vw, 280px);
+        min-width: 0;
+        border-radius: 12px;
+    }
+
+    .category-image {
+        height: 180px;
+    }
+
+    .category-info {
+        padding: 14px;
+        gap: 10px;
+    }
+
+    .category-name {
+        font-size: 15px;
+    }
+
+    .category-count {
+        font-size: 11px;
+    }
+
+    .category-no-image {
+        font-size: 48px;
+    }
+
+    /* О магазине */
+    .about-content {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+    }
+
+    .about-text {
+        width: 100%;
+    }
+
+    .about-text h2 {
+        font-size: 24px;
+        letter-spacing: 1px;
+        margin-bottom: 18px;
+    }
+
+    .about-text p {
+        font-size: 14px;
+        line-height: 1.7;
+        margin-bottom: 14px;
+    }
+
+    .about-features {
+        margin-top: 20px;
+    }
+
+    .about-features li {
+        font-size: 13px;
+        padding: 12px 0;
+        gap: 10px;
+        align-items: flex-start;
+    }
+
+    .about-features li::before {
+        font-size: 14px;
+        flex-shrink: 0;
+    }
+
+    .about-image {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 4 / 3;
+        font-size: 60px;
+        overflow: hidden;
+    }
+
+    .about-image img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+/* Небольшие смартфоны */
+@media (max-width: 480px) {
+    .products,
+    .categories,
+    .about {
+        padding: 36px 14px;
+    }
+
+    .news-section-top {
+        padding-top: 100px;
+    }
+
+    .products-title {
+        font-size: 19px;
+    }
+
+    .news-card {
+        aspect-ratio: 3 / 4;
+    }
+
+    .category-image {
+        height: 160px;
+    }
+
+    .product-track,
+    .category-track {
+        margin-right: -14px;
+        padding-right: 14px;
+    }
+}
+
+/* Очень узкие экраны */
+@media (max-width: 360px) {
+    .products-title {
+        font-size: 17px;
+        letter-spacing: 0.5px;
+    }
+
+    .products,
+    .categories,
+    .about {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .news-overlay {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+    .product-track > * {
+        flex-basis: 82vw;
+        max-width: 82vw;
+    }
+
+    .category-card {
+        flex-basis: 82vw;
+    }
+}
+
 </style>
