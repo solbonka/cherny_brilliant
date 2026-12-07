@@ -18,7 +18,7 @@
                             </div>
                         </Link>
                     </div>
-                    <div v-if="posts.length > 1" class="news-dots" role="tablist" aria-label="Страницы новостей">
+                    <div v-if="posts.length > 1" ref="newsDots" class="news-dots" role="tablist" aria-label="Страницы новостей">
                         <button
                             v-for="(_, index) in posts"
                             :key="index"
@@ -172,7 +172,7 @@
 
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import Contact from "@/pages/main/Contact.vue";
 import DefaultLayout from "@/pages/main/DefaultLayout.vue";
 import HomeProductCard from "@/components/HomeProductCard.vue";
@@ -216,6 +216,7 @@ const canScrollViewed = ref(false);
 const categoryTrack = ref<HTMLElement | null>(null);
 const canScrollCategories = ref(false);
 const newsTrack = ref<HTMLElement | null>(null);
+const newsDots = ref<HTMLElement | null>(null);
 const activeNewsIndex = ref(0);
 const newsAutoplayTimer = ref<ReturnType<typeof setInterval> | null>(null);
 const lastNewsInteraction = ref(0);
@@ -308,6 +309,11 @@ const pauseNewsAutoplay = (): void => {
 const noteNewsInteraction = (): void => {
     lastNewsInteraction.value = Date.now();
 };
+
+watch(activeNewsIndex, async () => {
+    await nextTick();
+    newsDots.value?.querySelector('.news-dot.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+});
 
 onMounted(() => {
     nextTick(() => {
@@ -948,6 +954,27 @@ section {
 
     .news-overlay h3 {
         font-size: 18px;
+    }
+
+    .news-dots {
+        gap: 8px;
+        max-width: calc(100% - 32px);
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding: 8px 4px;
+        bottom: 16px;
+    }
+
+    .news-dots::-webkit-scrollbar {
+        display: none;
+    }
+
+    .news-dot {
+        flex: 0 0 auto;
+        min-width: 30px;
+        height: 30px;
+        padding: 0 6px;
+        font-size: 12px;
     }
 
     .about-content {
