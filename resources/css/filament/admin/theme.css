@@ -11,10 +11,37 @@
 .fi-topbar,
 .fi-sidebar,
 .fi-sidebar-header,
-.fi-header,
 .fi-topbar-header {
     background: #fff;
     border-color: #e9e4da;
+}
+
+.fi-header {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+}
+
+.fi-header-heading {
+    color: #171411;
+    font-size: clamp(1.5rem, 2.2vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+}
+
+.fi-breadcrumbs {
+    color: #81796c;
+}
+
+.fi-breadcrumbs a {
+    color: #806638;
+    text-decoration-color: rgb(128 102 56 / 30%);
+    text-underline-offset: 3px;
+}
+
+.fi-breadcrumbs a:hover {
+    color: #a17d40;
 }
 
 .fi-sidebar {
@@ -24,6 +51,10 @@
 .fi-sidebar-header,
 .fi-topbar {
     border-bottom: 1px solid #e9e4da;
+}
+
+.fi-main-ctn {
+    background: #f5f3ef;
 }
 
 .fi-section,
@@ -63,7 +94,7 @@
     }
 
     .fi-header-heading {
-        font-size: 1.25rem;
+        font-size: 1.5rem;
     }
 
     .fi-ta-ctn {

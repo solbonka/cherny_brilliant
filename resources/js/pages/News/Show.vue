@@ -63,11 +63,11 @@ const formatDate = (value: string | null): string => value
 </template>
 
 <style scoped>
-.post-page { min-height: 70vh; padding: 160px 24px 90px; background: #f7f7f7; color: #111; }
+.post-page { min-height: 70vh; padding: 160px 24px 90px; background: #f7f5f1; color: #111; }
 .post-content { max-width: 900px; margin: 0 auto; padding: clamp(24px, 5vw, 56px); background: #fff; }
 .breadcrumbs { margin-bottom: 24px; font-size: 14px; color: #888; display: flex; align-items: center; flex-wrap: wrap; }
 .breadcrumbs .link { color: #555; text-decoration: none; transition: color 0.2s; }
-.breadcrumbs .link:hover { color: #8b6b35; }
+.breadcrumbs .link:hover { color: #96713b; }
 .breadcrumbs .sep { margin: 0 10px; color: #ccc; }
 .breadcrumbs .current { font-weight: 600; color: #111111; }
 .back-link { display: inline-block; margin-bottom: 32px; color: #555; text-decoration: none; }
@@ -85,8 +85,30 @@ h1 { margin: 16px 0; font-size: clamp(24px, 7vw, 48px); line-height: 1.15; }
 .post-body :deep(a) { color: #775521; text-decoration: underline; }
 .catalog-button { display: inline-block; margin-top: 36px; padding: 14px 24px; background: #111; color: #fff; text-decoration: none; }
 @media (max-width: 600px) {
-    .post-page { padding: 110px 12px 48px; }
+    .post-page { padding: 112px 12px 124px; }
+    .post-content { padding: 24px 18px; border-radius: 12px; }
+    .breadcrumbs { gap: 2px; margin-bottom: 20px; font-size: 12px; }
+    .breadcrumbs .sep { margin: 0 5px; }
+    h1 { font-size: clamp(24px, 8vw, 34px); }
     .excerpt { font-size: 17px; }
     .post-body { font-size: 16px; }
+}
+
+:global(.dark) .post-content {
+    border: 1px solid #39342d;
+    background: #211e1a;
+    color: #eee9e1;
+}
+
+:global(.dark) .post-content h1 {
+    color: #eee9e1;
+}
+
+:global(.dark) .post-content .post-body {
+    color: #c4bbad;
+}
+
+:global(.dark) .post-content .post-type {
+    color: #d7bc8c;
 }
 </style>

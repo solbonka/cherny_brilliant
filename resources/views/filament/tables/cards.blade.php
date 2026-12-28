@@ -54,6 +54,14 @@
                         <div class="flex h-full items-center justify-center text-sm text-gray-400">Нет фото</div>
                     @endif
                 </div>
+            @elseif ($record instanceof \App\Models\SitePost)
+                <div @class(['fi-ta-card-image', 'fi-ta-card-image-empty' => ! $record->image])>
+                    @if ($record->image)
+                        <img src="{{ $record->image_url }}" alt="{{ $record->title }}" loading="lazy">
+                    @else
+                        <div class="flex h-full items-center justify-center text-sm text-gray-400">Без изображения</div>
+                    @endif
+                </div>
             @endif
 
             <div class="fi-ta-card-fields">

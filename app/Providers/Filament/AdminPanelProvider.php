@@ -12,11 +12,11 @@ use Filament\Navigation\NavigationGroup;
 use Filament\Support\Colors\Color;
 use Filament\Widgets;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
-use Illuminate\Support\Facades\File;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -70,18 +70,6 @@ class AdminPanelProvider extends PanelProvider
 
     protected function getFilamentThemeUrl(): string
     {
-        $manifestPath = public_path('build/manifest.json');
-
-        if (File::exists($manifestPath)) {
-            $manifest = json_decode(File::get($manifestPath), true);
-
-            if (isset($manifest['resources/css/filament/admin/theme.css'])) {
-                $assetPath = $manifest['resources/css/filament/admin/theme.css']['file'];
-
-                return asset('build/' . $assetPath);
-            }
-        }
-
-        return asset('css/filament/admin/theme.css');
+        return Vite::asset('resources/css/filament/admin/theme.css');
     }
 }

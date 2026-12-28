@@ -32,6 +32,15 @@ it('shows only the authenticated user’s published favorite products', function
             ->where('favoriteProductIds', [$favorite->id]));
 });
 
+it('shows an empty favorite list to guests', function () {
+    $this->get(route('favorites'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Favorites/Index')
+            ->has('products', 0)
+            ->where('favoriteProductIds', []));
+});
+
 it('syncs only published products to the authenticated user’s favorites', function () {
     $user = User::factory()->create();
     $published = createFavoriteProduct();

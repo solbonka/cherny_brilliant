@@ -3,6 +3,7 @@ import AppHeadLogo from '@/layouts/app/AppHeadLogo.vue';
 import CategoryItem from '@/pages/Catalog/CategoryItem.vue';
 import { useCartStore } from '@/stores/cart';
 import { useFavoritesStore } from '@/stores/favorites';
+import { useAppearance } from '@/composables/useAppearance';
 import type { PageProps } from '@inertiajs/core';
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
@@ -37,6 +38,13 @@ const isScrolled = ref(false);
 const isSearchOpen = ref(false);
 const isCatalogOpen = ref(false);
 const isContactsOpen = ref(false);
+const isDarkMode = ref(false);
+const { updateAppearance } = useAppearance();
+
+const toggleTheme = () => {
+    isDarkMode.value = !document.documentElement.classList.contains('dark');
+    updateAppearance(isDarkMode.value ? 'dark' : 'light');
+};
 
 // === ЖИВОЙ ПОИСК ===
 const searchQuery = ref('');
@@ -80,6 +88,15 @@ const closeSearch = () => {
     isSearchOpen.value = false;
     searchQuery.value = '';
     searchResults.value = [];
+};
+
+const submitSearch = () => {
+    const query = searchQuery.value.trim();
+
+    if (query.length < 2) return;
+
+    closeSearch();
+    router.visit(`/catalog?search=${encodeURIComponent(query)}`);
 };
 
 const toggleSearch = () => {
@@ -201,6 +218,7 @@ onMounted(() => {
     favoritesStore.load();
     syncAccountFavorites();
     cartStore.load();
+    isDarkMode.value = document.documentElement.classList.contains('dark');
 
     if (sessionStorage.getItem('keepSidebarOpen') === 'true') {
         isSidebarOpen.value = true;
@@ -257,6 +275,23 @@ onUnmounted(() => {
                             d="M15.5 14H14.71L14.43 13.73C15.41 12.59 16 11.11 16 9.5C16 5.91 13.09 3 9.5 3C5.91 3 3 5.91 3 9.5C3 13.09 5.91 16 9.5 16C11.11 16 12.59 15.41 13.73 14.43L14 14.71V15.5L19 20.49L20.49 19L15.5 14ZM9.5 14C7.01 14 5 11.99 5 9.5C5 7.01 7.01 5 9.5 5C11.99 5 14 7.01 14 9.5C14 11.99 11.99 14 9.5 14Z"
                             fill="currentColor"
                         />
+                    </svg>
+                </button>
+
+                <button
+                    type="button"
+                    class="icon-btn theme-toggle"
+                    @click="toggleTheme"
+                    :aria-label="isDarkMode ? 'Включить светлую тему' : 'Включить тёмную тему'"
+                    :title="isDarkMode ? 'Светлая тема' : 'Тёмная тема'"
+                    :aria-pressed="isDarkMode"
+                >
+                    <svg v-if="isDarkMode" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7" />
+                        <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                    </svg>
+                    <svg v-else viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M20.2 15.1A8.4 8.4 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
                     </svg>
                 </button>
             </div>
@@ -395,6 +430,7 @@ onUnmounted(() => {
                         placeholder="Поиск товаров..."
                         class="search-input"
                         autofocus
+                        @keydown.enter.prevent="submitSearch"
                     />
                 </div>
                 <button class="close-search" @click="closeSearch">×</button>
@@ -429,6 +465,10 @@ onUnmounted(() => {
                         </div>
                     </Link>
                 </div>
+                <button type="button" class="search-all-results" @click="submitSearch">
+                    {{ noResults ? 'Открыть каталог по запросу' : 'Все результаты в каталоге' }}
+                    <span aria-hidden="true">→</span>
+                </button>
             </div>
 
             <!-- Популярное при пустом поле -->
@@ -575,26 +615,27 @@ header {
     position: fixed;
     top: 0;
     width: 100%;
-    background: rgba(255, 255, 255, 0.95);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    background: rgba(250, 249, 246, 0.94);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(64, 52, 37, 0.12);
     z-index: 1000;
     transition: all 0.3s;
 }
 
 header.scrolled {
-    background: rgba(255, 255, 255, 0.98);
+    background: rgba(250, 249, 246, 0.98);
+    box-shadow: 0 8px 26px rgba(37, 29, 19, 0.06);
 }
 
 .announcement-bar {
-    background: #111111;
-    color: #c9a86a;
+    background: #211d19;
+    color: #d7bc8c;
     text-align: center;
     font-size: 13px;
     font-weight: 600;
     letter-spacing: 1.5px;
     text-transform: uppercase;
-    padding: 9px 20px;
+    padding: 8px 20px;
 }
 
 .header-container {
@@ -603,7 +644,7 @@ header.scrolled {
     align-items: center;
     max-width: 1400px;
     margin: 0 auto;
-    padding: 20px 60px;
+    padding: 16px 48px;
 }
 
 .header-left {
@@ -721,7 +762,7 @@ header.scrolled {
 }
 
 .contact-item:hover {
-    background: #f5f5f5;
+    background: #f3f0e9;
 }
 
 .contact-item svg {
@@ -770,7 +811,8 @@ header.scrolled {
     left: 0;
     width: 100%;
     height: 100%;
-    background: rgba(0, 0, 0, 0.6);
+    background: rgba(14, 12, 10, 0.56);
+    backdrop-filter: blur(3px);
     opacity: 0;
     visibility: hidden;
     transition: all 0.3s;
@@ -785,14 +827,18 @@ header.scrolled {
 .sidebar {
     position: fixed;
     top: 0;
-    left: -320px;
-    width: 320px;
+    left: -360px;
+    width: min(360px, calc(100vw - 28px));
     height: 100%;
-    background: #ffffff;
-    border-right: 1px solid #ececec;
+    background: #fbfaf7;
+    border-right: 1px solid #e7e0d4;
+    box-shadow: 18px 0 48px rgba(27, 22, 16, 0.14);
     z-index: 999;
-    transition: all 0.3s ease-in-out;
+    transition: left 0.32s cubic-bezier(0.22, 1, 0.36, 1);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #b7a98f transparent;
 }
 
 .sidebar.active {
@@ -802,41 +848,75 @@ header.scrolled {
 .sidebar-nav {
     display: flex;
     flex-direction: column;
-    padding: 150px 0 40px 0;
+    padding: 124px 14px calc(28px + env(safe-area-inset-bottom));
+}
+
+.sidebar-nav::before {
+    content: 'Меню';
+    padding: 0 16px 12px;
+    color: #96713b;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
 }
 
 .sidebar-divider {
     height: 1px;
-    margin: 8px 40px;
-    background: rgba(0, 0, 0, 0.12);
+    margin: 8px 14px;
+    background: #e9e3da;
 }
 
 .sidebar-link {
     position: relative;
-    color: #111111;
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    width: 100%;
+    color: #29251f;
     text-decoration: none;
-    font-size: 16px;
-    font-weight: 500;
-    padding: 20px 40px;
-    transition: all 0.3s;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+    padding: 12px 16px;
+    margin: 2px 0;
+    border-radius: 9px;
+    transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
     cursor: pointer;
-    border-left: 3px solid transparent;
+    border: 0;
+    border-left: 0;
+    background: transparent;
+    text-align: left;
 }
 
-.sidebar-link:hover {
-    background: rgba(0, 0, 0, 0.05);
-    border-left-color: #111111;
+.sidebar-link:hover,
+.sidebar-link:focus-visible {
+    background: #f0ece4;
+    color: #785a2d;
+    outline: none;
+}
+
+.sidebar-link:focus-visible {
+    box-shadow: inset 0 0 0 2px #b5965d;
+}
+
+.sidebar-link:active {
+    transform: scale(0.985);
 }
 
 .sidebar-badge {
-    display: inline-block;
-    background: #ff4444;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    min-height: 22px;
+    background: #96713b;
     color: #ffffff;
     font-size: 11px;
     font-weight: 700;
-    padding: 3px 8px;
-    border-radius: 12px;
-    margin-left: 10px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    margin-left: auto;
 }
 
 /* Search Panel */
@@ -892,7 +972,7 @@ header.scrolled {
     align-items: center;
     gap: 15px;
     padding: 15px 20px;
-    background: #f5f5f5;
+    background: #f3f0e9;
     border-radius: 8px;
 }
 
@@ -929,7 +1009,7 @@ header.scrolled {
 }
 
 .close-search:hover {
-    background: #f5f5f5;
+    background: #f3f0e9;
 }
 
 .search-filters {
@@ -974,42 +1054,87 @@ header.scrolled {
     }
 
     .header-container {
-        padding: 10px 14px;
-        grid-template-columns: auto 1fr auto;
+        padding: 9px 10px;
+        grid-template-columns: 32px 24px 24px minmax(0, 1fr) repeat(4, 24px);
+        column-gap: 2px;
+    }
+
+    .header-left,
+    .header-actions {
+        display: contents;
+    }
+
+    .header-left .menu-toggle {
+        grid-column: 1;
+        justify-self: center;
+        padding: 5px;
+    }
+
+    .header-left .menu-toggle span {
+        width: 22px;
+    }
+
+    .header-left .icon-btn:not(.theme-toggle) {
+        grid-column: 2;
+        justify-self: center;
+    }
+
+    .header-left .theme-toggle {
+        grid-column: 3;
+        justify-self: center;
     }
 
     .logo-center {
+        grid-column: 4;
         min-width: 0;
+        justify-content: center;
     }
 
-    .header-actions {
-        gap: 2px;
-        justify-self: end;
+    .header-actions .favorites-icon {
+        grid-column: 5;
+    }
+
+    .header-actions .cart-icon {
+        grid-column: 6;
+    }
+
+    .header-actions .contacts-menu {
+        grid-column: 7;
+        justify-self: center;
+    }
+
+    .header-actions .account-icon {
+        grid-column: 8;
+    }
+
+    .logo-center :deep(.logo-full) {
+        width: min(100%, 150px);
     }
 
     .icon-btn {
-        width: 28px;
-        height: 28px;
+        width: 24px;
+        height: 24px;
+        justify-self: center;
     }
 
     .icon-btn svg {
-        width: 18px;
-        height: 18px;
+        width: 17px;
+        height: 17px;
     }
 
     .header-left .icon-btn {
-        width: 28px;
-        height: 28px;
+        width: 24px;
+        height: 24px;
     }
 
     .header-left .icon-btn svg {
-        width: 18px;
-        height: 18px;
+        width: 17px;
+        height: 17px;
     }
 
     .sidebar {
-        width: 100%;
-        left: -100%;
+        width: min(360px, calc(100vw - 28px));
+        left: max(-360px, calc(-100vw + 28px));
     }
 
     .sidebar.active {
@@ -1017,12 +1142,12 @@ header.scrolled {
     }
 
     .sidebar-nav {
-        padding: 140px 0 40px 0;
+        padding: 96px 12px calc(24px + env(safe-area-inset-bottom));
     }
 
     .sidebar-link {
         font-size: 14px;
-        padding: 16px 24px;
+        padding: 12px 14px;
     }
 
     .search-container {
@@ -1079,7 +1204,7 @@ header.scrolled {
     font-weight: 700;
     letter-spacing: 1.5px;
     text-transform: uppercase;
-    color: #8b6b35;
+    color: #96713b;
 }
 
 .catalog-group-all {
@@ -1091,7 +1216,7 @@ header.scrolled {
 }
 
 .catalog-group-all:hover {
-    color: #8b6b35;
+    color: #96713b;
 }
 
 .arrow-up::after {
@@ -1111,6 +1236,37 @@ header.scrolled {
     max-height: 70vh;
     overflow-y: auto;
 }
+
+.search-all-results {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: fit-content;
+    min-height: 46px;
+    margin: 18px auto 4px;
+    padding: 0 18px;
+    border: 1px solid #d5c7ab;
+    border-radius: 9px;
+    background: #b89a62;
+    color: #201b14;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.search-all-results:hover {
+    background: #c9ad79;
+    transform: translateY(-1px);
+}
+
+.search-all-results:focus-visible {
+    outline: 2px solid #b89a62;
+    outline-offset: 3px;
+}
+
 .search-results-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));

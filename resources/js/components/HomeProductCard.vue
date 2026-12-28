@@ -2,8 +2,8 @@
     <div class="product-item">
         <Link :href="`/catalog/${product.id}`" class="product-card">
             <div class="product-image">
-                <img v-if="product.images?.length" :src="product.images.find(image => image.is_main)?.thumbnail_url || product.images[0]?.thumbnail_url || product.images[0]?.url" :alt="product.title" />
-                <span v-else class="product-no-image">Фото пока нет</span>
+                <img v-if="product.images?.length && !imageFailed" :src="product.images.find(image => image.is_main)?.thumbnail_url || product.images[0]?.thumbnail_url || product.images[0]?.url" :alt="product.title" @error="imageFailed = true" />
+                <span v-else class="product-no-image"><span aria-hidden="true">◇</span>Фото пока нет</span>
             </div>
             <div class="product-info">
                 <div v-if="product.colors?.length" class="product-colors">
@@ -20,6 +20,9 @@
                     <span class="product-price">{{ formatPrice(product.price) }}</span>
                     <span v-if="product.old_price" class="product-old-price">{{ formatPrice(product.old_price) }}</span>
                 </div>
+                <div v-if="product.stock !== null && product.stock !== undefined" class="product-stock">
+                    {{ Number(product.stock) > 0 ? `В наличии: ${Math.floor(Number(product.stock))}` : 'Нет в наличии' }}
+                </div>
             </div>
         </Link>
         <button
@@ -35,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import { useFavoritesStore } from '@/stores/favorites';
 
@@ -44,6 +47,7 @@ interface HomeProduct {
     title: string;
     price: number | string;
     old_price?: number | string | null;
+    stock?: number | string | null;
     colors?: string[];
     images: { url: string; thumbnail_url?: string; is_main: boolean }[];
 }
@@ -51,6 +55,7 @@ interface HomeProduct {
 const props = defineProps<{ product: HomeProduct }>();
 
 const favoritesStore = useFavoritesStore();
+const imageFailed = ref(false);
 
 const isFavorite = computed(() => favoritesStore.items.includes(props.product.id));
 
@@ -102,24 +107,25 @@ const colorHex = (name: string): string => {
     display: block;
     background: #ffffff;
     color: #111111;
-    border: 1px solid #ececec;
-    border-radius: 14px;
+    border: 1px solid #e8e2d9;
+    border-radius: 12px;
     overflow: hidden;
-    transition: transform 0.3s, box-shadow 0.3s;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
     cursor: pointer;
     text-decoration: none;
     height: 100%;
 }
 
 .product-item:hover .product-card {
-    transform: translateY(-6px);
-    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.1);
+    transform: translateY(-4px);
+    border-color: #d7c7ac;
+    box-shadow: 0 14px 34px rgba(38, 30, 20, 0.1);
 }
 
 .product-image {
     width: 100%;
     height: 380px;
-    background: #f6f6f6;
+    background: #f2efe9;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -141,21 +147,28 @@ const colorHex = (name: string): string => {
 }
 
 .product-no-image {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
     color: #bbbbbb;
-    font-size: 16px;
-    letter-spacing: 1px;
+    font-size: 12px;
+    letter-spacing: 0.04em;
 }
+
+.product-no-image span { color: #c3ad85; font-size: 42px; }
+.product-stock { margin-top: 2px; color: #8b6b35; font-size: 12px; font-weight: 600; }
 
 .favorite-btn {
     position: absolute;
     top: 15px;
     right: 15px;
     background: rgba(255, 255, 255, 0.9);
-    border: none;
+    border: 1px solid rgba(33, 29, 25, 0.08);
     border-radius: 50%;
-    width: 50px;
-    height: 50px;
-    font-size: 24px;
+    width: 42px;
+    height: 42px;
+    font-size: 20px;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -167,7 +180,7 @@ const colorHex = (name: string): string => {
 .favorite-btn:hover {
     transform: scale(1.15);
     background: rgba(255, 255, 255, 1);
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.16);
 }
 
 .favorite-btn.active {
@@ -184,7 +197,7 @@ const colorHex = (name: string): string => {
 }
 
 .product-info {
-    padding: 20px 22px 24px;
+    padding: 18px 18px 20px;
 }
 
 .product-name {

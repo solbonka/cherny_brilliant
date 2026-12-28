@@ -42,6 +42,16 @@
         @inertiaHead
     </head>
     <body class="font-sans antialiased">
+        <div id="site-loading-screen" class="site-loading-screen" role="status" aria-live="polite">
+            <div class="site-loading-content">
+                <div class="site-loading-brandmark">
+                    <img class="site-loading-symbol" src="/app/logo_diamond.png" alt="" fetchpriority="high">
+                    <img class="site-loading-logo" src="/app/logo.png" alt="Чёрный бриллиант" fetchpriority="high">
+                </div>
+                <span class="site-loading-indicator" aria-hidden="true"></span>
+                <span class="site-loading-caption">Загружаем страницу</span>
+            </div>
+        </div>
         @inertia
     </body>
 </html>

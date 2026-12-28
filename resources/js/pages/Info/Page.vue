@@ -40,7 +40,7 @@ const props = defineProps<{
 <style scoped>
 .info-page {
     padding: 140px 0 100px;
-    background: #f8f8f8;
+    background: #faf9f6;
     min-height: 70vh;
 }
 
@@ -65,7 +65,7 @@ const props = defineProps<{
 }
 
 .breadcrumbs .link:hover {
-    color: #8b6b35;
+    color: #96713b;
 }
 
 .breadcrumbs .sep {
@@ -87,7 +87,7 @@ const props = defineProps<{
 
 .info-block {
     background: #ffffff;
-    border: 1px solid #ececec;
+    border: 1px solid #e9e3da;
     border-radius: 14px;
     padding: 32px;
     margin-bottom: 24px;

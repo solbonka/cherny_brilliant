@@ -72,7 +72,7 @@ const toggle = () => {
     text-decoration: none;
 }
 
-.category-link:hover { color: #8b6b35; }
+.category-link:hover { color: #96713b; }
 
 .expand-button {
     display: grid;

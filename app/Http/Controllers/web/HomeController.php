@@ -16,7 +16,7 @@ class HomeController extends Controller
 
     public function __invoke()
     {
-        $productColumns = ['id', 'title', 'shop_title', 'description', 'shop_description', 'price', 'old_price', 'color'];
+        $productColumns = ['id', 'title', 'shop_title', 'description', 'shop_description', 'price', 'old_price', 'color', 'stock'];
         $productRelations = [
             'images' => fn ($query) => $query->orderByDesc('is_main')->orderBy('sort_order'),
             'variants' => fn ($query) => $query->select('product_id', 'color')->whereNotNull('color')->where('color', '!=', ''),
@@ -27,6 +27,7 @@ class HomeController extends Controller
             'title' => $product->title,
             'price' => $product->price,
             'old_price' => $product->old_price,
+            'stock' => $product->variants_count > 0 ? $product->variants_sum_stock : $product->stock,
             'images' => $product->images,
             'colors' => $product->variants->pluck('color')
                 ->when($product->color, fn ($colors) => $colors->push($product->color))
@@ -37,6 +38,8 @@ class HomeController extends Controller
             ->where('is_published', true)
             ->where('is_featured', true)
             ->with($productRelations)
+            ->withCount('variants')
+            ->withSum('variants', 'stock')
             ->orderByDesc('id')
             ->limit(20)
             ->get($productColumns)
@@ -46,6 +49,8 @@ class HomeController extends Controller
             $products = Product::query()
                 ->where('is_published', true)
                 ->with($productRelations)
+                ->withCount('variants')
+                ->withSum('variants', 'stock')
                 ->orderByDesc('id')
                 ->limit(8)
                 ->get($productColumns)
@@ -57,6 +62,8 @@ class HomeController extends Controller
             ->whereNotNull('old_price')
             ->whereColumn('old_price', '>', 'price')
             ->with($productRelations)
+            ->withCount('variants')
+            ->withSum('variants', 'stock')
             ->orderByDesc('id')
             ->limit(12)
             ->get($productColumns)

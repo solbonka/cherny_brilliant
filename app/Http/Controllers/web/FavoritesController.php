@@ -25,7 +25,7 @@ class FavoritesController extends Controller
 
         return Inertia::render('Favorites/Index', [
             'products' => $products,
-            'favoriteProductIds' => $products->modelKeys(),
+            'favoriteProductIds' => $products->pluck('id')->all(),
         ]);
     }
 

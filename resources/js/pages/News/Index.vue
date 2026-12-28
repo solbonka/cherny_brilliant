@@ -72,11 +72,11 @@ const formatDate = (value: string | null): string => value
 </template>
 
 <style scoped>
-.news-page { min-height: 70vh; padding: 160px 24px 90px; background: #f7f7f7; color: #111; }
+.news-page { min-height: 70vh; padding: 160px 24px 90px; background: #f7f5f1; color: #111; }
 .news-container { max-width: 1200px; margin: 0 auto; }
 .breadcrumbs { margin-bottom: 24px; font-size: 14px; color: #888; display: flex; align-items: center; }
 .breadcrumbs .link { color: #555; text-decoration: none; transition: color 0.2s; }
-.breadcrumbs .link:hover { color: #8b6b35; }
+.breadcrumbs .link:hover { color: #96713b; }
 .breadcrumbs .sep { margin: 0 10px; color: #ccc; }
 .breadcrumbs .current { font-weight: 600; color: #111111; }
 .back-link { color: #555; text-decoration: none; }
@@ -98,5 +98,55 @@ h1 { margin: 20px 0 28px; font-size: clamp(24px, 7vw, 48px); }
 .pagination { display: flex; justify-content: center; gap: 8px; margin-top: 40px; }
 .pagination a, .pagination span { padding: 8px 12px; background: #fff; color: #222; text-decoration: none; }
 .pagination a.active { background: #111; color: #fff; }
-@media (max-width: 600px) { .news-page { padding: 120px 16px 60px; } .filters { gap: 6px; } .filters a { padding: 9px 12px; } }
+
+:global(html.dark .black-diamond-site .news-page .filters a) {
+    border-color: #76664a;
+    background: #24211d;
+    color: #eee9e1;
+}
+
+:global(html.dark .black-diamond-site .news-page .filters a.active) {
+    border-color: #d7bc8c;
+    background: #d7bc8c;
+    color: #211d19;
+}
+
+:global(html.dark .black-diamond-site .news-page .filters a:hover:not(.active)) {
+    border-color: #d7bc8c;
+    background: #302a21;
+    color: #fff;
+}
+
+@media (max-width: 600px) {
+    .news-page { padding: 112px 14px 124px; }
+    .news-page h1 { margin: 14px 0 20px; font-size: 30px; line-height: 1.15; }
+    .filters { gap: 6px; margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; }
+    .filters::-webkit-scrollbar { display: none; }
+    .filters a { flex: 0 0 auto; padding: 9px 12px; border-radius: 999px; font-size: 13px; }
+    .posts-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .post-card { overflow: hidden; border-radius: 12px; }
+    .post-card > img { height: 190px; }
+    .post-card-content { padding: 18px; }
+    .post-card h2 { margin: 12px 0 7px; font-size: 19px; line-height: 1.35; }
+    .post-card p { font-size: 14px; }
+    .pagination { flex-wrap: wrap; margin-top: 24px; }
+}
+
+:global(.dark) .post-card {
+    border-color: #39342d;
+    background: #211e1a;
+    color: #eee9e1;
+}
+
+:global(.dark) .post-card h2 {
+    color: #eee9e1;
+}
+
+:global(.dark) .post-card p {
+    color: #c4bbad;
+}
+
+:global(.dark) .post-card .post-date {
+    color: #aaa195;
+}
 </style>

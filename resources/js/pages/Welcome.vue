@@ -7,7 +7,7 @@
             <section v-if="posts.length" id="news" class="news-section news-section-top">
                 <div class="news-carousel" @pointerdown="pauseNewsAutoplay" @pointerup="startNewsAutoplay" @pointercancel="startNewsAutoplay">
                     <div ref="newsTrack" class="news-track" role="region" aria-roledescription="карусель" aria-label="Новости и акции" @scroll.passive="handleNewsScroll" @wheel.passive="noteNewsInteraction">
-                        <Link v-for="(post, index) in loopedPosts" :key="`${post.id}-${index}`" :href="`/news/${post.id}`" class="news-card">
+                        <Link v-for="(post, index) in loopedPosts" :key="`${post.id}-${index}`" :href="`/news/${post.id}`" class="news-card" :class="{ 'is-active-mobile': index >= posts.length && index < posts.length * 2 && index % posts.length === activeNewsIndex }">
                             <img v-if="post.image_url" :src="post.image_url" :alt="post.title" class="news-image" />
                             <div v-else class="news-image news-image-empty">Нет фото</div>
                             <div class="news-overlay">
@@ -17,16 +17,28 @@
                             </div>
                         </Link>
                     </div>
-                    <div v-if="posts.length > 1" class="news-dots" role="tablist" aria-label="Страницы новостей">
-                        <button
-                            v-for="(_, index) in posts"
-                            :key="index"
-                            type="button"
-                            class="news-dot"
-                            :class="{ active: activeNewsIndex === index }"
-                            :aria-label="`Новость ${index + 1}`"
-                            @click="goToNews(index)"
-                        >{{ index + 1 }}</button>
+                    <div v-if="posts.length > 1" class="news-progress-control" :aria-label="`Новость ${activeNewsIndex + 1} из ${posts.length}`">
+                        <div class="news-progress-track" role="tablist" aria-label="Страницы новостей">
+                            <button
+                                v-for="(_, index) in posts"
+                                :key="index"
+                                type="button"
+                                class="news-progress-step"
+                                role="tab"
+                                :aria-selected="activeNewsIndex === index"
+                                :aria-label="`Перейти к новости ${index + 1}`"
+                                :class="{ active: activeNewsIndex === index }"
+                                @click="goToNews(index)"
+                            >
+                                <span class="news-progress-number">{{ index + 1 }}.</span>
+                                <span class="news-progress-line" aria-hidden="true">
+                                    <span
+                                        class="news-progress-fill"
+                                        :style="{ width: activeNewsIndex === index ? `${newsProgress}%` : '0%' }"
+                                    ></span>
+                                </span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -195,6 +207,8 @@ const newsTrack = ref<HTMLElement | null>(null);
 const activeNewsIndex = ref(0);
 const newsAutoplayTimer = ref<ReturnType<typeof setInterval> | null>(null);
 const lastNewsInteraction = ref(0);
+const newsProgress = ref(0);
+const newsAutoplayElapsedMs = ref(0);
 const loopedPosts = [...posts, ...posts, ...posts];
 
 const newsCardStep = (): number => {
@@ -234,6 +248,12 @@ const handleNewsScroll = (): void => {
 };
 
 const goToNews = (index: number): void => {
+    if (window.matchMedia('(max-width: 768px)').matches) {
+        activeNewsIndex.value = index;
+        startNewsAutoplay();
+        return;
+    }
+
     const track = newsTrack.value;
     const step = newsCardStep();
     const setWidth = newsSetWidth();
@@ -245,6 +265,7 @@ const goToNews = (index: number): void => {
 };
 
 const NEWS_AUTOPLAY_MS = 5000;
+const NEWS_AUTOPLAY_TICK_MS = 50;
 
 const startNewsAutoplay = (): void => {
     if (newsAutoplayTimer.value) {
@@ -252,25 +273,40 @@ const startNewsAutoplay = (): void => {
     }
     if (posts.length < 2) return;
 
+    newsProgress.value = 0;
+    newsAutoplayElapsedMs.value = 0;
+
     newsAutoplayTimer.value = setInterval(() => {
+        if (document.hidden || Date.now() - lastNewsInteraction.value < 3000) return;
+
+        newsAutoplayElapsedMs.value += NEWS_AUTOPLAY_TICK_MS;
+        newsProgress.value = Math.min((newsAutoplayElapsedMs.value / NEWS_AUTOPLAY_MS) * 100, 100);
+        if (newsAutoplayElapsedMs.value < NEWS_AUTOPLAY_MS) return;
+
+        newsAutoplayElapsedMs.value = 0;
+        newsProgress.value = 0;
+
+        if (window.matchMedia('(max-width: 768px)').matches) {
+            activeNewsIndex.value = (activeNewsIndex.value + 1) % posts.length;
+            return;
+        }
+
         const track = newsTrack.value;
         const step = newsCardStep();
         const setWidth = newsSetWidth();
-        if (!track || !step || !setWidth || document.hidden) return;
-        if (Date.now() - lastNewsInteraction.value < 3000) return;
+        if (!track || !step || !setWidth) return;
 
         let left = track.scrollLeft;
         if (left >= setWidth * 2) {
             track.scrollTo({ left: left - setWidth, behavior: 'instant' as ScrollBehavior });
             left -= setWidth;
         }
-
         const maxLeft = track.scrollWidth - track.clientWidth;
         const next = Math.min(left + step, maxLeft);
         if (next > track.scrollLeft + 1) {
             track.scrollTo({ left: next, behavior: 'smooth' });
         }
-    }, NEWS_AUTOPLAY_MS);
+    }, NEWS_AUTOPLAY_TICK_MS);
 };
 
 const pauseNewsAutoplay = (): void => {
@@ -283,12 +319,14 @@ const pauseNewsAutoplay = (): void => {
 
 const noteNewsInteraction = (): void => {
     lastNewsInteraction.value = Date.now();
+    newsAutoplayElapsedMs.value = 0;
+    newsProgress.value = 0;
 };
 
 onMounted(() => {
     nextTick(() => {
         const track = newsTrack.value;
-        if (track && posts.length) {
+        if (track && posts.length && !window.matchMedia('(max-width: 768px)').matches) {
             track.scrollTo({ left: newsSetWidth(), behavior: 'instant' as ScrollBehavior });
         }
         recentlyViewed.load();
@@ -397,7 +435,7 @@ section {
 
 .categories,
 .products-sale {
-    background: #f8f8f8;
+    background: #faf9f6;
 }
 
 .products-header {
@@ -438,7 +476,7 @@ section {
 }
 
 .products-all:hover {
-    color: #8b6b35;
+    color: #96713b;
 }
 
 .products-empty {
@@ -510,7 +548,7 @@ section {
     min-width: 180px;
     background: #ffffff;
     color: #111111;
-    border: 1px solid #ececec;
+    border: 1px solid #e9e3da;
     border-radius: 10px;
     overflow: hidden;
     text-decoration: none;
@@ -575,7 +613,7 @@ section {
 
 .category-count {
     font-size: 11px;
-    color: #8b6b35;
+    color: #96713b;
     font-weight: 600;
     letter-spacing: 0.4px;
     text-transform: uppercase;
@@ -607,7 +645,7 @@ section {
 /* ---------- Новости ---------- */
 .news-section {
     padding: 0;
-    background: #f5f5f5;
+    background: #f3f0e9;
 }
 
 .news-section-top {
@@ -685,7 +723,7 @@ section {
     align-self: flex-start;
     margin-bottom: 8px;
     padding: 4px 10px;
-    background: #8b6b35;
+    background: #96713b;
     color: #fff;
     font-size: 11px;
     font-weight: 700;
@@ -712,18 +750,75 @@ section {
     letter-spacing: 0.4px;
 }
 
-.news-dots {
+.news-progress-control {
     position: absolute;
     left: 50%;
     bottom: 14px;
     transform: translateX(-50%);
     z-index: 5;
+    width: min(320px, calc(100% - 64px));
+}
+
+.news-progress-track {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.news-progress-number {
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    transition: color 0.2s ease;
+}
+
+.news-progress-line {
+    display: block;
+    width: 100%;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.38);
+}
+
+.news-progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #e0c58e;
+    box-shadow: 0 0 8px rgba(224, 197, 142, 0.45);
+    transition: width 0.08s linear;
+}
+
+.news-progress-step {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: stretch;
     gap: 6px;
+    min-width: 0;
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.news-progress-step.active .news-progress-number {
+    color: #e0c58e;
+}
+
+.news-progress-step:focus-visible {
+    border-radius: 5px;
+    outline: 1px solid #e0c58e;
+    outline-offset: -2px;
 }
 
 .news-dot {
+    position: relative;
+    overflow: hidden;
     min-width: 26px;
     height: 26px;
     padding: 0 6px;
@@ -738,15 +833,32 @@ section {
     transition: background .2s ease, color .2s ease, transform .2s ease;
 }
 
-.news-dot:hover {
-    background: rgba(255, 255, 255, 0.35);
-    color: #fff;
+.news-dot::before {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--news-progress, 0%);
+    border-radius: inherit;
+    background: linear-gradient(110deg, #b9975d, #e0c58e);
+    content: '';
+    transition: width 0.08s linear;
 }
 
 .news-dot.active {
-    background: #fff;
-    color: #111;
-    transform: scale(1.1);
+    min-width: 40px;
+    border-radius: 999px;
+    background: rgba(32, 27, 21, 0.72);
+    color: #fff;
+    transform: none;
+}
+
+.news-dot > span {
+    position: relative;
+    z-index: 1;
+}
+
+.news-dot:hover {
+    background: rgba(255, 255, 255, 0.35);
+    color: #fff;
 }
 
 /* ---------- Планшет ---------- */
@@ -821,12 +933,42 @@ section {
 
     /* Новости */
     .news-section-top {
-        padding-top: 100px;
+        padding-top: 112px;
+    }
+
+    .news-track {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        overflow: hidden;
+    }
+
+    .news-card {
+        grid-area: 1 / 1;
+        width: 100%;
+        min-width: 0;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.35s ease;
+    }
+
+    .news-card.is-active-mobile {
+        opacity: 1;
+        pointer-events: auto;
     }
 
     .news-card {
         aspect-ratio: 4 / 3;
         max-height: 340px;
+    }
+
+    .news-image {
+        object-fit: contain;
+        object-position: center;
+        transform: none;
+    }
+
+    .news-card:hover .news-image {
+        transform: none;
     }
 
     .news-overlay {
@@ -848,24 +990,13 @@ section {
         font-size: 11px;
     }
 
-    .news-dots {
+    .news-progress-control {
         bottom: 10px;
-        gap: 5px;
-        max-width: calc(100% - 32px);
-        overflow-x: auto;
-        scrollbar-width: none;
+        width: min(190px, calc(100% - 32px));
     }
 
-    .news-dots::-webkit-scrollbar {
-        display: none;
-    }
-
-    .news-dot {
-        flex: 0 0 auto;
-        min-width: 24px;
-        height: 24px;
-        padding: 0 5px;
-        font-size: 11px;
+    .news-progress-track {
+        gap: 6px;
     }
 
     /* Карусели */
@@ -931,7 +1062,7 @@ section {
     }
 
     .news-section-top {
-        padding-top: 96px;
+        padding-top: 112px;
     }
 
     .news-card {

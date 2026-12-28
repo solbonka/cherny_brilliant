@@ -33,6 +33,9 @@ const isSubmitting = ref(false);
 const submitError = ref('');
 const isOrderSuccess = ref(false);
 const isRefreshingCart = ref(false);
+const freeDeliveryThreshold = 20000;
+const amountUntilFreeDelivery = computed(() => Math.max(0, freeDeliveryThreshold - cartStore.totalPrice));
+const freeDeliveryProgress = computed(() => Math.min(100, (cartStore.totalPrice / freeDeliveryThreshold) * 100));
 const hasUnavailableItems = computed(() => cartStore.items.some(item =>
     item.stock !== null && item.stock !== undefined && (item.stock < 1 || item.quantity > item.stock)
 ));
@@ -221,6 +224,16 @@ const submitOrder = () => {
                             <span>Товаров:</span>
                             <span>{{ cartStore.totalItems }}</span>
                         </div>
+                        <div class="delivery-progress-card">
+                            <p v-if="amountUntilFreeDelivery > 0">
+                                До бесплатной доставки осталось <strong>{{ amountUntilFreeDelivery.toLocaleString() }} ₽</strong>
+                            </p>
+                            <p v-else><strong>Бесплатная доставка доступна</strong></p>
+                            <div class="delivery-progress-track" role="progressbar" :aria-valuenow="Math.round(freeDeliveryProgress)" aria-valuemin="0" aria-valuemax="100" aria-label="Прогресс до бесплатной доставки">
+                                <span :style="{ width: `${freeDeliveryProgress}%` }"></span>
+                            </div>
+                            <small>При заказе от 20 000 ₽ · детали доставки подтвердим при звонке</small>
+                        </div>
                         <div class="summary-row total">
                             <span>Итого:</span>
                             <span class="total-price">{{ cartStore.totalPrice.toLocaleString() }} ₽</span>
@@ -233,6 +246,7 @@ const submitOrder = () => {
                         <button @click="openCheckout" class="checkout-btn" :disabled="isRefreshingCart || hasUnavailableItems">
                             {{ isRefreshingCart ? 'Проверяем наличие…' : 'Оформить заказ' }}
                         </button>
+                        <p class="checkout-next-step">Дальше проверим наличие и согласуем доставку по телефону.</p>
 
                         <Link href="/catalog" class="continue-shopping">
                             Продолжить покупки
@@ -313,11 +327,11 @@ const submitOrder = () => {
 
 <style scoped>
 /* Основные стили */
-.cart-page { padding: 140px 0 120px; background: #f8f8f8; min-height: 100vh; }
+.cart-page { padding: 140px 0 120px; background: #faf9f6; min-height: 100vh; }
 .container { max-width: 1400px; margin: 0 auto; padding: 0 40px; }
 .breadcrumbs { margin-bottom: 24px; font-size: 14px; color: #888; display: flex; align-items: center; }
 .breadcrumbs .link { color: #555; text-decoration: none; transition: color 0.2s; }
-.breadcrumbs .link:hover { color: #8b6b35; }
+.breadcrumbs .link:hover { color: #96713b; }
 .breadcrumbs .sep { margin: 0 10px; color: #ccc; }
 .breadcrumbs .current { font-weight: 600; color: #111111; }
 .page-title { font-size: 42px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 50px; text-align: center; }
@@ -465,6 +479,19 @@ const submitOrder = () => {
 }
 
 .cart-summary { background: #fff; border-radius: 20px; padding: 32px; height: fit-content; box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+.delivery-progress-card {
+    margin: 0 0 24px;
+    padding: 15px 16px;
+    border: 1px solid #e8dfd0;
+    border-radius: 12px;
+    background: #faf8f4;
+}
+.delivery-progress-card p { margin: 0 0 10px; color: #51483b; font-size: 13px; }
+.delivery-progress-card strong { color: #896a3b; }
+.delivery-progress-card small { display: block; margin-top: 9px; color: #81796f; font-size: 11px; line-height: 1.45; }
+.delivery-progress-track { height: 6px; overflow: hidden; border-radius: 999px; background: #e8e2d8; }
+.delivery-progress-track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #a48653, #d2b579); transition: width 0.25s ease; }
+.checkout-next-step { margin: -12px 0 0; color: #81796f; font-size: 12px; line-height: 1.5; text-align: center; }
 .summary-row { display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 18px; }
 .summary-row.total { font-size: 28px; font-weight: 700; padding-top: 20px; border-top: 2px solid #eee; margin-bottom: 40px; }
 .total-price { color: #000; }
@@ -576,7 +603,7 @@ const submitOrder = () => {
 }
 
 .modal-summary {
-    background: #f8f8f8;
+    background: #faf9f6;
     border-radius: 16px;
     padding: 24px;
     margin-bottom: 32px;
@@ -670,5 +697,320 @@ const submitOrder = () => {
     .modal-title { font-size: 20px; }
     .success-title { font-size: 26px; }
     .success-text { font-size: 15px; }
+}
+
+.cart-page {
+    padding: 132px 0 88px;
+}
+
+.container {
+    max-width: 1280px;
+    padding: 0 32px;
+}
+
+.breadcrumbs {
+    margin-bottom: 20px;
+}
+
+.page-title {
+    margin-bottom: 30px;
+    text-align: left;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(32px, 4vw, 46px);
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    text-transform: none;
+}
+
+.cart-content {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+    gap: 28px;
+}
+
+.cart-items {
+    gap: 12px;
+}
+
+.cart-item {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    gap: 18px;
+    padding: 16px;
+    border: 1px solid #e9e3da;
+    border-radius: 14px;
+    box-shadow: 0 5px 18px rgba(37, 29, 19, 0.045);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cart-item:hover {
+    transform: none;
+    border-color: #d7c8ac;
+    box-shadow: 0 8px 22px rgba(37, 29, 19, 0.08);
+}
+
+.item-image img {
+    height: 124px;
+    border-radius: 9px;
+    background: #f0ede7;
+}
+
+.item-title {
+    font-size: 16px;
+    line-height: 1.45;
+}
+
+.item-price {
+    font-size: 20px;
+}
+
+.item-controls {
+    gap: 10px;
+}
+
+.quantity {
+    gap: 10px;
+    font-size: 15px;
+}
+
+.quantity button {
+    width: 34px;
+    height: 34px;
+    border: 1px solid #d8d0c3;
+    background: #fbfaf7;
+    color: #514a40;
+    font-size: 20px;
+}
+
+.quantity button:hover:not(:disabled) {
+    border-color: #b89a62;
+    background: #f1ece2;
+    color: #735a2f;
+}
+
+.remove-btn {
+    font-size: 12px;
+    text-decoration: none;
+}
+
+.remove-btn:hover {
+    color: #a33c32;
+}
+
+.cart-summary {
+    position: sticky;
+    top: 132px;
+    padding: 24px;
+    border: 1px solid #e9e3da;
+    border-radius: 14px;
+    box-shadow: 0 8px 26px rgba(37, 29, 19, 0.06);
+}
+
+.summary-row {
+    margin-bottom: 14px;
+    font-size: 14px;
+}
+
+.summary-row.total {
+    margin-bottom: 22px;
+    padding-top: 16px;
+    border-top: 1px solid #e9e3da;
+    font-size: 20px;
+}
+
+.total-price {
+    color: #806338;
+}
+
+.checkout-btn,
+.submit-btn,
+.btn-primary {
+    min-height: 48px;
+    padding: 14px 18px;
+    border-radius: 9px;
+    background: #b89a62;
+    color: #201b14;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}
+
+.checkout-btn:hover:not(:disabled),
+.submit-btn:hover:not(:disabled),
+.btn-primary:hover {
+    background: #c9ad79;
+    color: #201b14;
+    box-shadow: 0 8px 18px rgba(115, 90, 47, 0.18);
+    transform: translateY(-1px);
+}
+
+.checkout-btn {
+    margin-bottom: 10px;
+}
+
+.continue-shopping {
+    margin-top: 8px;
+    padding: 12px;
+    border: 1px solid #ded8ce;
+    border-radius: 9px;
+    color: #514a40;
+    font-size: 13px;
+}
+
+.continue-shopping:hover {
+    padding-left: 12px;
+    border-color: #b89a62;
+    background: #f6f2e9;
+    color: #735a2f;
+}
+
+.continue-shopping::before {
+    font-size: 16px;
+}
+
+.empty-cart {
+    padding: 54px 24px;
+    border: 1px solid #e9e3da;
+    border-radius: 16px;
+    background: #fffdfa;
+}
+
+.empty-icon {
+    margin-bottom: 14px;
+    font-size: 64px;
+    opacity: 0.55;
+}
+
+.empty-text {
+    margin-bottom: 22px;
+    font-size: 17px;
+}
+
+.success-state {
+    padding: 28px 0;
+}
+
+.success-icon {
+    width: 88px;
+    height: 88px;
+    margin-bottom: 22px;
+    background: linear-gradient(135deg, #b89a62, #d2b77f);
+    color: #211d19;
+    font-size: 44px;
+}
+
+.success-title {
+    margin-bottom: 14px;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: clamp(28px, 4vw, 38px);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    text-transform: none;
+}
+
+.success-text {
+    margin-bottom: 26px;
+    font-size: 16px;
+}
+
+.checkout-modal {
+    border: 1px solid #e9e3da;
+    border-radius: 18px;
+    padding: 32px;
+}
+
+.modal-title {
+    margin-bottom: 22px;
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 26px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    text-transform: none;
+}
+
+.modal-summary {
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 22px;
+}
+
+.phone-input {
+    min-height: 48px;
+    padding: 12px 14px;
+    border: 1px solid #ded8ce;
+    border-radius: 9px;
+    font-size: 16px;
+}
+
+.phone-input:focus {
+    border-color: #a98a52;
+    box-shadow: 0 0 0 3px rgba(169, 138, 82, 0.14);
+}
+
+.form-hint {
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+.submit-btn {
+    margin-top: 20px;
+}
+
+@media (max-width: 1024px) {
+    .cart-content {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .cart-summary {
+        position: static;
+        order: -1;
+    }
+}
+
+@media (max-width: 640px) {
+    .cart-page {
+        padding: 116px 0 124px;
+    }
+
+    .container {
+        padding: 0 14px;
+    }
+
+    .page-title {
+        margin-bottom: 22px;
+        font-size: 32px;
+    }
+
+    .cart-item {
+        grid-template-columns: 76px minmax(0, 1fr);
+        gap: 12px;
+        padding: 12px;
+    }
+
+    .item-image img {
+        height: 98px;
+    }
+
+    .item-title {
+        font-size: 14px;
+    }
+
+    .item-price {
+        font-size: 17px;
+    }
+
+    .item-controls {
+        grid-column: 1 / -1;
+    }
+
+    .cart-summary {
+        padding: 18px;
+    }
+
+    .checkout-modal {
+        max-height: calc(100dvh - 32px);
+        overflow-y: auto;
+        padding: 28px 20px 20px;
+    }
 }
 </style>

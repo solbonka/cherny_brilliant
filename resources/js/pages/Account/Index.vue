@@ -181,7 +181,7 @@ const statusLabel = (status: string) => statusLabels[status] ?? status;
 </template>
 
 <style scoped>
-.account-page { min-height: 70vh; padding: 48px 24px 80px; background: #f7f7f7; color: #161616; }
+.account-page { min-height: 70vh; padding: 48px 24px 80px; background: #f7f5f1; color: #161616; }
 .account-container { max-width: 1100px; margin: 0 auto; }
 .account-heading, .section-heading, .address-card-heading, .order-heading, .card-actions, .form-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .account-heading { margin-bottom: 30px; }
@@ -220,4 +220,186 @@ small { color: #b42318; }
 .bonus-section { background: #fbf8f0; }
 .status-message { padding: 12px 16px; background: #edf7ed; color: #286b35; }
 @media (max-width: 650px) { .account-page { padding: 30px 14px 55px; } .account-section { padding: 18px; } .profile-grid, .address-grid { grid-template-columns: 1fr; } .account-heading { align-items: flex-start; } }
+
+.account-page {
+    padding: 136px 24px 84px;
+    background: #f7f5f1;
+}
+
+.account-heading {
+    align-items: flex-end;
+    margin-bottom: 28px;
+}
+
+.eyebrow {
+    font-weight: 700;
+    letter-spacing: 0.18em;
+}
+
+.account-heading h1 {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-weight: 500;
+    letter-spacing: -0.035em;
+}
+
+.account-section {
+    margin: 16px 0;
+    padding: 24px;
+    border: 1px solid #e8e2d8;
+    border-radius: 16px;
+    box-shadow: 0 8px 26px rgba(38, 30, 20, 0.035);
+}
+
+.account-section h2 {
+    margin-bottom: 18px;
+    font-size: 19px;
+    letter-spacing: -0.02em;
+}
+
+.section-heading {
+    margin-bottom: 18px;
+}
+
+.section-heading h2 {
+    margin: 0;
+}
+
+.section-heading > span {
+    display: grid;
+    min-width: 28px;
+    height: 28px;
+    place-items: center;
+    border-radius: 999px;
+    background: #f3efe7;
+    color: #806338;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.profile-grid,
+.address-grid {
+    gap: 14px;
+}
+
+label {
+    color: #514a40;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+input:not([type='checkbox']),
+textarea {
+    min-height: 44px;
+    padding: 10px 12px;
+    border-color: #ded8ce;
+    border-radius: 9px;
+    background: #fdfcf9;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+input:focus,
+textarea:focus {
+    outline: none;
+    border-color: #a98a52;
+    box-shadow: 0 0 0 3px rgba(169, 138, 82, 0.14);
+}
+
+.primary-button,
+.secondary-button,
+.logout-button {
+    min-height: 44px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.primary-button {
+    background: #b89a62;
+    color: #201b14;
+}
+
+.primary-button:hover:not(:disabled) {
+    background: #c9ad79;
+    transform: translateY(-1px);
+}
+
+.secondary-button,
+.logout-button {
+    border-color: #ded8ce;
+    background: transparent;
+    color: #514a40;
+}
+
+.secondary-button:hover,
+.logout-button:hover {
+    border-color: #b89a62;
+    background: #f6f2e9;
+}
+
+.address-card,
+.order-card {
+    border-radius: 12px;
+    border-color: #e8e2d8;
+}
+
+.address-card-heading h3,
+.address-form h3 {
+    font-size: 15px;
+}
+
+.default-badge,
+.order-status {
+    border-radius: 999px;
+    font-weight: 700;
+}
+
+.address-form {
+    border-color: #e8e2d8;
+}
+
+.orders-list {
+    gap: 10px;
+}
+
+.order-heading strong {
+    font-size: 14px;
+}
+
+.order-total {
+    color: #806338;
+    font-size: 18px;
+}
+
+.bonus-section {
+    background: linear-gradient(135deg, #f8f2e5, #fffdfa);
+}
+
+.status-message {
+    border: 1px solid #cfe4d2;
+    border-radius: 10px;
+}
+
+@media (max-width: 650px) {
+    .account-page {
+        padding: 118px 14px 124px;
+    }
+
+    .account-heading {
+        align-items: center;
+    }
+
+    .account-heading h1 {
+        font-size: 32px;
+    }
+
+    .account-section {
+        padding: 18px;
+        border-radius: 13px;
+    }
+
+    .account-section h2 {
+        font-size: 17px;
+    }
+}
 </style>

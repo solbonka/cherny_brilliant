@@ -13,6 +13,7 @@ use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
 class ProductResource extends Resource
 {
@@ -306,6 +307,7 @@ class ProductResource extends Resource
                     ->state(fn (Product $record): string => $record->onec_ref ? '1С' : 'Вручную')
                     ->badge()
                     ->color(fn (Product $record): string => $record->onec_ref ? 'info' : 'gray')
+                    ->searchable(query: fn (Builder $query, string $search): Builder => $query->where('onec_ref', 'like', "%{$search}%"))
                     ->toggleable(isToggledHiddenByDefault: true),
 
                 Tables\Columns\TextColumn::make('created_at')
@@ -354,8 +356,12 @@ class ProductResource extends Resource
                         'unknown' => 'Остаток не указан',
                     ])
                     ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
-                        'in_stock' => $query->where('stock', '>', 0),
-                        'out_of_stock' => $query->whereNotNull('stock')->where('stock', '<=', 0),
+                        'in_stock' => $query->where(fn (Builder $query): Builder => $query->where('stock', '>', 0)
+                            ->orWhereHas('variants', fn (Builder $variantQuery): Builder => $variantQuery->where('stock', '>', 0))),
+                        'out_of_stock' => $query->where(fn (Builder $query): Builder => $query
+                            ->where(fn (Builder $stockQuery): Builder => $stockQuery->whereNotNull('stock')->where('stock', '<=', 0))
+                            ->orWhere(fn (Builder $variantQuery): Builder => $variantQuery->whereHas('variants')
+                                ->whereDoesntHave('variants', fn (Builder $availableVariantQuery): Builder => $availableVariantQuery->where('stock', '>', 0)))),
                         'unknown' => $query->whereNull('stock'),
                         default => $query,
                     }),
@@ -412,6 +418,50 @@ class ProductResource extends Resource
             ->paginated([25, 50, 100])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
+                    Tables\Actions\BulkAction::make('publishSelected')
+                        ->label('Опубликовать')
+                        ->icon('heroicon-o-eye')
+                        ->color('success')
+                        ->requiresConfirmation()
+                        ->action(fn (EloquentCollection $records) => $records->each->update(['is_published' => true])),
+                    Tables\Actions\BulkAction::make('hideSelected')
+                        ->label('Скрыть в магазине')
+                        ->icon('heroicon-o-eye-slash')
+                        ->color('gray')
+                        ->requiresConfirmation()
+                        ->action(fn (EloquentCollection $records) => $records->each->update(['is_published' => false])),
+                    Tables\Actions\BulkAction::make('setManualPrice')
+                        ->label('Изменить цену')
+                        ->icon('heroicon-o-banknotes')
+                        ->modalDescription('Изменение применяется только к товарам без синхронизации из 1С и без вариантов.')
+                        ->form([
+                            Forms\Components\TextInput::make('price')
+                                ->label('Новая цена')
+                                ->numeric()
+                                ->minValue(0)
+                                ->required(),
+                        ])
+                        ->action(function (EloquentCollection $records, array $data): void {
+                            $records
+                                ->filter(fn (Product $product): bool => blank($product->onec_ref) && ! $product->variants()->exists())
+                                ->each(fn (Product $product) => $product->update(['price' => $data['price']]));
+                        }),
+                    Tables\Actions\BulkAction::make('setManualStock')
+                        ->label('Изменить остаток')
+                        ->icon('heroicon-o-archive-box')
+                        ->modalDescription('Изменение применяется только к товарам без синхронизации из 1С и без вариантов.')
+                        ->form([
+                            Forms\Components\TextInput::make('stock')
+                                ->label('Количество')
+                                ->numeric()
+                                ->minValue(0)
+                                ->required(),
+                        ])
+                        ->action(function (EloquentCollection $records, array $data): void {
+                            $records
+                                ->filter(fn (Product $product): bool => blank($product->onec_ref) && ! $product->variants()->exists())
+                                ->each(fn (Product $product) => $product->update(['stock' => $data['stock']]));
+                        }),
                     Tables\Actions\DeleteBulkAction::make(),
                 ]),
             ]);
