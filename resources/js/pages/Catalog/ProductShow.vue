@@ -80,6 +80,7 @@ const imageLoadFailed = ref(false);
 const addedToCart = ref(false);
 const quantity = ref(1);
 const catalogUrl = ref('/catalog');
+const jsonLdScript = ref<HTMLScriptElement | null>(null);
 
 const norm = (value?: string | null): string => (value ?? '').trim();
 
@@ -194,10 +195,16 @@ onMounted(() => {
         old_price: props.product.old_price ?? null,
         image: mainImg?.thumbnail_url || mainImg?.url || null,
     });
+
+    jsonLdScript.value = document.createElement('script');
+    jsonLdScript.value.type = 'application/ld+json';
+    jsonLdScript.value.textContent = productJsonLd.value;
+    document.head.appendChild(jsonLdScript.value);
 });
 
 onBeforeUnmount(() => {
     window.removeEventListener('resize', onResize);
+    jsonLdScript.value?.remove();
 });
 
 const changeImage = (url: string) => {
@@ -390,7 +397,6 @@ const submitQuestion = async (): Promise<void> => {
             <meta property="og:url" :content="productUrl" />
             <meta property="og:type" content="product" />
         </Head>
-        <script type="application/ld+json" v-html="productJsonLd" />
 
         <div class="product-show-page">
             <div class="container">

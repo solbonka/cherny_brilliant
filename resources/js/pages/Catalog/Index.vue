@@ -911,13 +911,13 @@ const handleProductImageError = (event: Event): void => {
                             >
                                 {{ isFavorite(product.id) ? '❤️' : '🤍' }}
                             </button>
-                            <button
-                                type="button"
-                                class="quick-view-btn"
-                                @click="openQuickView(product)"
-                                :aria-label="`Быстрый просмотр: ${product.title}`"
-                            >Быстрый просмотр</button>
                             <div class="cart-actions">
+                                <button
+                                    type="button"
+                                    class="quick-view-btn"
+                                    @click="openQuickView(product)"
+                                    :aria-label="`Быстрый просмотр: ${product.title}`"
+                                >Быстрый просмотр</button>
                                 <Link v-if="product.variants_count" :href="`/catalog/${product.id}`" class="add-to-cart-btn" @click.capture="router.cancelAll()" @click="rememberCatalogUrl" @click.stop>
                                     Выбрать
                                 </Link>
@@ -1616,27 +1616,28 @@ const handleProductImageError = (event: Event): void => {
 }
 
 .quick-view-btn {
-    position: absolute;
-    bottom: 12px;
-    left: 50%;
-    z-index: 3;
+    width: 100%;
     padding: 8px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.72);
-    border-radius: 999px;
-    background: rgba(25, 23, 20, 0.76);
-    color: #fff;
+    border: 1px solid #e4ddd0;
+    border-radius: 10px;
+    background: #fffdfa;
+    color: #6b5d45;
     font: inherit;
-    font-size: 11px;
-    opacity: 0;
-    transform: translate(-50%, 4px);
-    transition: opacity 0.18s, transform 0.18s;
+    font-size: 12px;
+    font-weight: 600;
     cursor: pointer;
+    transition: border-color 0.18s, color 0.18s, background 0.18s;
 }
 
-.product-card:hover .quick-view-btn,
+.quick-view-btn:hover {
+    border-color: #b99b5f;
+    color: #96713b;
+    background: #fff;
+}
+
 .quick-view-btn:focus-visible {
-    opacity: 1;
-    transform: translate(-50%, 0);
+    outline: 2px solid #c0a062;
+    outline-offset: 2px;
 }
 
 .quick-view-overlay {
@@ -2162,14 +2163,6 @@ const handleProductImageError = (event: Event): void => {
         width: auto;
         flex: 1 1 auto;
         text-align: center;
-    }
-
-    .quick-view-btn {
-        bottom: 8px;
-        padding: 6px 9px;
-        font-size: 9px;
-        opacity: 1;
-        transform: translate(-50%, 0);
     }
 
     .quick-view-dialog {
