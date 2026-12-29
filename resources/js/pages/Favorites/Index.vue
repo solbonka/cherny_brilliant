@@ -1,6 +1,8 @@
 <template>
     <DefaultLayout>
-        <Head title="Избранное - ЧЕРНЫЙ БРИЛЛИАНТ"></Head>
+        <Head title="Избранное - ЧЕРНЫЙ БРИЛЛИАНТ">
+            <meta name="robots" content="noindex, nofollow" />
+        </Head>
 
         <div class="black-diamond-site">
             <!-- Favorites Section -->

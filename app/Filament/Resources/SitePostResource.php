@@ -175,13 +175,13 @@ class SitePostResource extends Resource
                     ->label('Акция с')
                     ->dateTime('d.m.Y H:i')
                     ->placeholder('Сразу')
-                    ->visible(fn (SitePost $record): bool => $record->type === SitePost::TYPE_PROMOTION)
+                    ->visible(fn (?SitePost $record): bool => $record?->type === SitePost::TYPE_PROMOTION)
                     ->toggleable(),
                 Tables\Columns\TextColumn::make('ends_at')
                     ->label('Акция до')
                     ->dateTime('d.m.Y H:i')
                     ->placeholder('Без срока')
-                    ->visible(fn (SitePost $record): bool => $record->type === SitePost::TYPE_PROMOTION)
+                    ->visible(fn (?SitePost $record): bool => $record?->type === SitePost::TYPE_PROMOTION)
                     ->toggleable(),
             ])
             ->filters([

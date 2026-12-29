@@ -20,7 +20,9 @@ defineProps<{
         title="Забыли пароль"
         description="Введите свой email, чтобы получить ссылку для сброса пароля"
     >
-        <Head title="Забыли пароль" />
+        <Head title="Забыли пароль" >
+            <meta name="robots" content="noindex, nofollow" />
+        </Head>
 
         <div
             v-if="status"

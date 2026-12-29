@@ -26,7 +26,9 @@ const currentPasswordInput = ref<HTMLInputElement | null>(null);
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbItems">
-        <Head title="Настройки пароля" />
+        <Head title="Настройки пароля" >
+            <meta name="robots" content="noindex, nofollow" />
+        </Head>
 
         <SettingsLayout>
             <div class="space-y-6">

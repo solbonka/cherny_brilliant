@@ -32,7 +32,14 @@
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
+        <meta name="description" content="Интернет-магазин верхней одежды «ЧЕРНЫЙ БРИЛЛИАНТ»: куртки, пальто, шубы и дублёнки. Новинки, акции и бесплатная доставка от 20 000 ₽.">
+        <meta name="robots" content="index, follow">
+        <meta property="og:site_name" content="ЧЕРНЫЙ БРИЛЛИАНТ">
+        <meta property="og:type" content="website">
+        <meta property="og:image" content="{{ url('/app/logo.png') }}">
+        <meta name="twitter:card" content="summary">
+
+        <link rel="icon" type="image/png" href="/favicon.png">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
         <link rel="preconnect" href="https://fonts.bunny.net">

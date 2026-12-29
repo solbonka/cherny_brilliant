@@ -87,6 +87,56 @@
     --tw-ring-color: rgb(192 160 98 / 35%);
 }
 
+/* Auth (simple) pages — match storefront branding */
+.fi-simple-main-ctn {
+    background: #faf9f6;
+}
+
+.fi-simple-main {
+    background: #fffdfa;
+    border: 1px solid #e8e1d6;
+    border-radius: 18px;
+    box-shadow: 0 16px 42px rgb(36 29 20 / 6%);
+}
+
+.fi-simple-header .fi-logo {
+    margin-bottom: 1.25rem;
+}
+
+.fi-simple-header-heading {
+    color: #211d18;
+}
+
+.fi-simple-header-subheading {
+    color: #6b645a;
+}
+
+.admin-auth-diamond {
+    display: block;
+    width: 40px;
+    height: auto;
+    margin: 0 auto 16px;
+    filter: brightness(0);
+    animation: admin-auth-diamond-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes admin-auth-diamond-breathe {
+    0%, 100% {
+        opacity: 0.75;
+        transform: scale(0.96);
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-auth-diamond {
+        animation: none;
+    }
+}
+
 /* Keep list views usable on narrow screens; card layout is available per resource. */
 @media (max-width: 767px) {
     .fi-main {

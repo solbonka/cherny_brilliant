@@ -17,6 +17,11 @@ interface Post {
 }
 
 const { post } = defineProps<{ post: Post }>();
+const origin = window.location.origin;
+const postUrl = `${origin}/news/${post.id}`;
+const postDescription = post.excerpt
+    ? post.excerpt.slice(0, 160)
+    : `«${post.title}» — ${post.type === 'promotion' ? 'акция' : 'новость'} магазина «ЧЕРНЫЙ БРИЛЛИАНТ».`;
 const formatDate = (value: string | null): string => value
     ? new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value))
     : '';
@@ -24,7 +29,14 @@ const formatDate = (value: string | null): string => value
 
 <template>
     <DefaultLayout>
-        <Head :title="`${post.title} — Чёрный бриллиант`" />
+        <Head :title="`${post.title} — Чёрный бриллиант`">
+            <meta name="description" :content="postDescription" />
+            <link rel="canonical" :href="postUrl" />
+            <meta property="og:title" :content="`${post.title} — ЧЕРНЫЙ БРИЛЛИАНТ`" />
+            <meta property="og:description" :content="postDescription" />
+            <meta property="og:url" :content="postUrl" />
+            <meta v-if="post.image_url" property="og:image" :content="post.image_url.startsWith('http') ? post.image_url : origin + post.image_url" />
+        </Head>
         <section class="post-page">
             <article class="post-content">
                 <nav class="breadcrumbs" aria-label="Хлебные крошки">

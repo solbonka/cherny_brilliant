@@ -17,7 +17,9 @@ defineProps<{
         title="Подтвердите email"
         description="Пожалуйста, подтвердите свой адрес электронной почты, перейдя по ссылке, которую мы только что отправили вам."
     >
-        <Head title="Подтверждение email" />
+        <Head title="Подтверждение email" >
+            <meta name="robots" content="noindex, nofollow" />
+        </Head>
 
         <div
             v-if="status === 'verification-link-sent'"

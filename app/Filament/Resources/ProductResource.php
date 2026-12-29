@@ -246,7 +246,8 @@ class ProductResource extends Resource
                     ->label('Название')
                     ->searchable(query: fn (Builder $query, string $search): Builder => $query->where(function (Builder $query) use ($search): void {
                         $query->where('title', 'like', "%{$search}%")
-                            ->orWhere('shop_title', 'like', "%{$search}%");
+                            ->orWhere('shop_title', 'like', "%{$search}%")
+                            ->orWhere('onec_ref', 'like', "%{$search}%");
                     }))
                     ->sortable()
                     ->wrap()

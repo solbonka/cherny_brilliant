@@ -22,7 +22,9 @@ const inputEmail = ref(props.email);
         title="Сброс пароля"
         description="Пожалуйста, введите новый пароль ниже"
     >
-        <Head title="Сброс пароля" />
+        <Head title="Сброс пароля" >
+            <meta name="robots" content="noindex, nofollow" />
+        </Head>
 
         <Form
             v-bind="update.form()"

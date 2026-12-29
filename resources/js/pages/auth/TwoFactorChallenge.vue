@@ -53,7 +53,9 @@ const codeValue = computed<string>(() => code.value.join(''));
         :title="authConfigContent.title"
         :description="authConfigContent.description"
     >
-        <Head title="Двухфакторная аутентификация" />
+        <Head title="Двухфакторная аутентификация" >
+            <meta name="robots" content="noindex, nofollow" />
+        </Head>
 
         <div class="space-y-6">
             <template v-if="!showRecoveryInput">

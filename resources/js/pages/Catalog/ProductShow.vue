@@ -43,10 +43,43 @@ const props = defineProps<{
 
 const favoritesStore = useFavoritesStore();
 const cartStore = useCartStore();
+const origin = window.location.origin;
+
+const seoDescription = computed(() => {
+    const text = (props.product.shop_description || props.product.description || props.product.title)
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    return text.length > 160 ? `${text.slice(0, 157)}…` : text;
+});
+
+const productUrl = computed(() => `${origin}/catalog/${props.product.id}`);
+
+const ogImage = computed(() => {
+    const image = props.product.images.find((img) => img.is_main) ?? props.product.images[0];
+    if (!image?.url) return `${origin}/app/logo.png`;
+    return image.url.startsWith('http') ? image.url : origin + image.url;
+});
+
+const productJsonLd = computed(() => JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: props.product.title,
+    description: seoDescription.value,
+    image: ogImage.value,
+    url: productUrl.value,
+    offers: {
+        '@type': 'Offer',
+        price: currentPrice(),
+        priceCurrency: 'RUB',
+        availability: availableStock() > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    },
+}));
 const currentImage = ref<string>('');
 const imageLoadFailed = ref(false);
 const addedToCart = ref(false);
 const quantity = ref(1);
+const catalogUrl = ref('/catalog');
 
 const norm = (value?: string | null): string => (value ?? '').trim();
 
@@ -137,6 +170,11 @@ const handleQuantityInput = (event: Event) => {
 };
 
 onMounted(() => {
+    const savedCatalogUrl = sessionStorage.getItem('catalog-return-url');
+    if (savedCatalogUrl?.startsWith('/catalog')) {
+        catalogUrl.value = savedCatalogUrl;
+    }
+
     favoritesStore.load();
     cartStore.load();
     recentlyViewed.load();
@@ -343,14 +381,23 @@ const submitQuestion = async (): Promise<void> => {
 
 <template>
     <DefaultLayout>
-        <Head :title="product.title + ' — ЧЕРНЫЙ БРИЛЛИАНТ'" />
+        <Head :title="product.title + ' — ЧЕРНЫЙ БРИЛЛИАНТ'">
+            <meta name="description" :content="seoDescription" />
+            <link rel="canonical" :href="productUrl" />
+            <meta property="og:title" :content="product.title + ' — ЧЕРНЫЙ БРИЛЛИАНТ'" />
+            <meta property="og:description" :content="seoDescription" />
+            <meta property="og:image" :content="ogImage" />
+            <meta property="og:url" :content="productUrl" />
+            <meta property="og:type" content="product" />
+        </Head>
+        <script type="application/ld+json" v-html="productJsonLd" />
 
         <div class="product-show-page">
             <div class="container">
                 <nav class="breadcrumbs">
                     <Link href="/" class="link">Главная</Link>
                     <span class="sep">/</span>
-                    <Link href="/catalog" class="link">Каталог</Link>
+                    <Link :href="catalogUrl" class="link">Каталог</Link>
                     <template v-if="product.category">
                         <span class="sep">/</span>
                         <Link :href="`/catalog?category_id=${product.category.id}`" class="link">{{ product.category.name }}</Link>

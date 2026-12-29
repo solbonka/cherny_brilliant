@@ -16,7 +16,9 @@ import { LoaderCircle } from 'lucide-vue-next';
         title="Создать аккаунт"
         description="Введите свои данные ниже, чтобы создать аккаунт"
     >
-        <Head title="Регистрация" />
+        <Head title="Регистрация" >
+            <meta name="robots" content="noindex, nofollow" />
+        </Head>
 
         <Form
             v-bind="store.form()"

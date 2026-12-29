@@ -14,7 +14,9 @@ import { LoaderCircle } from 'lucide-vue-next';
         title="Подтвердите ваш пароль"
         description="Это защищенная область приложения. Пожалуйста, подтвердите свой пароль перед продолжением."
     >
-        <Head title="Подтверждение пароля" />
+        <Head title="Подтверждение пароля" >
+            <meta name="robots" content="noindex, nofollow" />
+        </Head>
 
         <Form
             v-bind="store.form()"

@@ -1,6 +1,12 @@
 <template>
     <DefaultLayout>
-        <Head title="ЧЕРНЫЙ БРИЛЛИАНТ"></Head>
+        <Head title="ЧЕРНЫЙ БРИЛЛИАНТ">
+            <meta name="description" :content="siteDescription" />
+            <link rel="canonical" :href="origin + '/'" />
+            <meta property="og:title" content="ЧЕРНЫЙ БРИЛЛИАНТ — интернет-магазин одежды" />
+            <meta property="og:description" :content="siteDescription" />
+            <meta property="og:url" :content="origin + '/'" />
+        </Head>
 
         <div class="black-diamond-site">
 
@@ -193,6 +199,9 @@ interface SitePostPreview {
 
 const formatNewsDate = (value: string): string =>
     new Date(value).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+
+const origin = window.location.origin;
+const siteDescription = 'Интернет-магазин верхней одежды «ЧЕРНЫЙ БРИЛЛИАНТ»: куртки, пальто, плащи, шубы и дублёнки. Новинки, акции и бесплатная доставка от 20 000 ₽.';
 
 const { products, saleProducts, categories, posts } = defineProps<{ products: Product[]; saleProducts: Product[]; categories: Category[]; posts: SitePostPreview[] }>();
 const productTrack = ref<HTMLElement | null>(null);

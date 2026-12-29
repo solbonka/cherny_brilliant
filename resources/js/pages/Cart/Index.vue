@@ -153,7 +153,9 @@ const submitOrder = () => {
 
 <template>
     <DefaultLayout>
-        <Head title="Корзина — ЧЕРНЫЙ БРИЛЛИАНТ" />
+        <Head title="Корзина — ЧЕРНЫЙ БРИЛЛИАНТ" >
+            <meta name="robots" content="noindex, nofollow" />
+        </Head>
 
         <div class="cart-page">
             <div class="container">

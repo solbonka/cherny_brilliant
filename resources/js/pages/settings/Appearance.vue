@@ -19,7 +19,9 @@ const breadcrumbItems: BreadcrumbItem[] = [
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbItems">
-        <Head title="Настройки оформления" />
+        <Head title="Настройки оформления" >
+            <meta name="robots" content="noindex, nofollow" />
+        </Head>
 
         <SettingsLayout>
             <div class="space-y-6">

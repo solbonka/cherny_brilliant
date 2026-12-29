@@ -34,7 +34,9 @@ const user = page.props.auth.user;
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbItems">
-        <Head title="Настройки профиля" />
+        <Head title="Настройки профиля" >
+            <meta name="robots" content="noindex, nofollow" />
+        </Head>
 
         <SettingsLayout>
             <div class="flex flex-col space-y-6">

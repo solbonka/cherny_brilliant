@@ -154,6 +154,10 @@ const openQuickView = (product: Product): void => {
     quickViewProduct.value = product;
 };
 
+const rememberCatalogUrl = (): void => {
+    sessionStorage.setItem('catalog-return-url', window.location.pathname + window.location.search);
+};
+
 const updateBackToTopVisibility = (): void => {
     isBackToTopVisible.value = window.scrollY > 560;
 };
@@ -203,6 +207,13 @@ const filterHref = (key: 'length' | 'filler', value: string): string => {
     const isActive = props.filters?.[key] === value;
     return catalogQuery({ [key]: isActive ? null : value });
 };
+
+const origin = window.location.origin;
+const catalogDescription = 'Каталог верхней одежды магазина «ЧЕРНЫЙ БРИЛЛИАНТ»: куртки, пальто, плащи, шубы, дублёнки и пуховики. Фильтры по размеру, цвету и цене, новинки и распродажа.';
+const canonicalUrl = computed(() => {
+    const base = origin + '/catalog';
+    return selectedCategory.value ? `${base}?category_id=${selectedCategory.value}` : base;
+});
 
 const catalogProps = [
     'products',
@@ -526,7 +537,13 @@ const handleProductImageError = (event: Event): void => {
 
 <template>
     <DefaultLayout>
-        <Head title="Каталог - ЧЕРНЫЙ БРИЛЛИАНТ" />
+        <Head title="Каталог - ЧЕРНЫЙ БРИЛЛИАНТ">
+            <meta name="description" :content="catalogDescription" />
+            <link rel="canonical" :href="canonicalUrl" />
+            <meta property="og:title" content="Каталог — ЧЕРНЫЙ БРИЛЛИАНТ" />
+            <meta property="og:description" :content="catalogDescription" />
+            <meta property="og:url" :content="canonicalUrl" />
+        </Head>
 
         <div class="catalog-page">
             <nav class="breadcrumbs" aria-label="Хлебные крошки">
@@ -855,7 +872,7 @@ const handleProductImageError = (event: Event): void => {
                         class="product-grid"
                     >
                         <div v-for="product in props.products.data" :key="product.id" class="product-card">
-                            <Link :href="`/catalog/${product.id}`" class="product-card-link" @click.capture="router.cancelAll()">
+                            <Link :href="`/catalog/${product.id}`" class="product-card-link" @click.capture="router.cancelAll()" @click="rememberCatalogUrl">
                                 <div class="product-image">
                                     <img
                                         v-if="product.images?.length"
@@ -902,7 +919,7 @@ const handleProductImageError = (event: Event): void => {
                                 :aria-label="`Быстрый просмотр: ${product.title}`"
                             >Быстрый просмотр</button>
                             <div class="cart-actions">
-                                <Link v-if="product.variants_count" :href="`/catalog/${product.id}`" class="add-to-cart-btn" @click.capture="router.cancelAll()" @click.stop>
+                                <Link v-if="product.variants_count" :href="`/catalog/${product.id}`" class="add-to-cart-btn" @click.capture="router.cancelAll()" @click="rememberCatalogUrl" @click.stop>
                                     Выбрать
                                 </Link>
                                 <template v-else>
@@ -985,7 +1002,7 @@ const handleProductImageError = (event: Event): void => {
                         <h2>{{ quickViewProduct.title }}</h2>
                         <p class="quick-view-price">{{ formatPrice(quickViewProduct.price) }}</p>
                         <p class="quick-view-stock">{{ Number(quickViewProduct.stock ?? 0) > 0 ? `В наличии: ${Math.floor(Number(quickViewProduct.stock))}` : 'Наличие уточняется при выборе варианта' }}</p>
-                        <Link :href="`/catalog/${quickViewProduct.id}`" class="quick-view-link" @click="quickViewProduct = null">Открыть товар</Link>
+                        <Link :href="`/catalog/${quickViewProduct.id}`" class="quick-view-link" @click="rememberCatalogUrl(); quickViewProduct = null">Открыть товар</Link>
                     </div>
                 </section>
             </div>

@@ -102,7 +102,9 @@ const statusLabel = (status: string) => statusLabels[status] ?? status;
 
 <template>
     <DefaultLayout>
-        <Head title="Личный кабинет — Чёрный бриллиант" />
+        <Head title="Личный кабинет — Чёрный бриллиант" >
+            <meta name="robots" content="noindex, nofollow" />
+        </Head>
         <section class="account-page">
             <div class="account-container">
                 <header class="account-heading">

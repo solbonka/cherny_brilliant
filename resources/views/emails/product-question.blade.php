@@ -19,6 +19,6 @@
 
 {{ $message }}
 
-Thanks,<br>
+С уважением,<br>
 {{ config('app.name') }}
 </x-mail::message>

@@ -26,11 +26,20 @@ const { posts, filters } = defineProps<{
 const formatDate = (value: string | null): string => value
     ? new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value))
     : '';
+
+const origin = window.location.origin;
+const newsDescription = 'Новости и акции магазина «ЧЕРНЫЙ БРИЛЛИАНТ»: скидки на верхнюю одежду, новинки и специальные предложения.';
 </script>
 
 <template>
     <DefaultLayout>
-        <Head title="Новости и акции — Чёрный бриллиант" />
+        <Head title="Новости и акции — Чёрный бриллиант">
+            <meta name="description" :content="newsDescription" />
+            <link rel="canonical" :href="origin + '/news'" />
+            <meta property="og:title" content="Новости и акции — ЧЕРНЫЙ БРИЛЛИАНТ" />
+            <meta property="og:description" :content="newsDescription" />
+            <meta property="og:url" :content="origin + '/news'" />
+        </Head>
         <section class="news-page">
             <div class="news-container">
                 <nav class="breadcrumbs" aria-label="Хлебные крошки">

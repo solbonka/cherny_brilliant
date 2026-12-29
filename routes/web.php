@@ -1,14 +1,15 @@
 <?php
 
-use App\Http\Controllers\web\CartController;
 use App\Http\Controllers\web\AccountController;
+use App\Http\Controllers\web\CartController;
 use App\Http\Controllers\web\CatalogController;
 use App\Http\Controllers\web\FavoritesController;
-use App\Http\Controllers\web\OrderController;
-use App\Http\Controllers\web\ProductQuestionController;
 use App\Http\Controllers\web\HomeController;
 use App\Http\Controllers\web\InfoController;
+use App\Http\Controllers\web\OrderController;
+use App\Http\Controllers\web\ProductQuestionController;
 use App\Http\Controllers\web\SearchController;
+use App\Http\Controllers\web\SitemapController;
 use App\Http\Controllers\web\SitePostController;
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +35,9 @@ Route::get('/catalog/{product}', [CatalogController::class, 'show'])
 Route::get('/news', [SitePostController::class, 'index'])->name('news.index');
 Route::get('/news/{sitePost}', [SitePostController::class, 'show'])->whereNumber('sitePost')->name('news.show');
 Route::get('/info/{page}', [InfoController::class, 'show'])->name('info.page');
+
+Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
+Route::get('/robots.txt', fn () => response("User-agent: *\nDisallow:\n\nSitemap: ".route('sitemap')."\n", 200, ['Content-Type' => 'text/plain; charset=UTF-8']))->name('robots');
 Route::get('dashboard', fn () => redirect()->route('account.index'))
     ->middleware('auth')->name('dashboard');
 

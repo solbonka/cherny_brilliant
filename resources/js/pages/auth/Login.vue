@@ -24,7 +24,9 @@ defineProps<{
         title="Вход в аккаунт"
         description="Введите свой email и пароль ниже, чтобы войти"
     >
-        <Head title="Вход" />
+        <Head title="Вход" >
+            <meta name="robots" content="noindex, nofollow" />
+        </Head>
 
         <div
             v-if="status"

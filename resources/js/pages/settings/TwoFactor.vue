@@ -40,7 +40,9 @@ onUnmounted(() => {
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
-        <Head title="Двухфакторная аутентификация" />
+        <Head title="Двухфакторная аутентификация" >
+            <meta name="robots" content="noindex, nofollow" />
+        </Head>
         <SettingsLayout>
             <div class="space-y-6">
                 <HeadingSmall
