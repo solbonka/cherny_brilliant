@@ -871,7 +871,15 @@ const handleProductImageError = (event: Event): void => {
                         class="product-grid"
                     >
                         <div v-for="product in props.products.data" :key="product.id" class="product-card">
-                            <Link :href="`/catalog/${product.id}`" class="product-card-link" @click.capture="router.cancelAll()" @click="rememberCatalogUrl">
+                            <div
+                                class="product-card-link"
+                                role="button"
+                                tabindex="0"
+                                :aria-label="`Быстрый просмотр: ${product.title}`"
+                                @click="openQuickView(product)"
+                                @keydown.enter.prevent="openQuickView(product)"
+                                @keydown.space.prevent="openQuickView(product)"
+                            >
                                 <div class="product-image">
                                     <img
                                         v-if="product.images?.length"
@@ -900,7 +908,7 @@ const handleProductImageError = (event: Event): void => {
                                         {{ Number(product.stock) > 0 ? `В наличии: ${Math.floor(Number(product.stock))}` : 'Нет в наличии' }}
                                     </div>
                                 </div>
-                            </Link>
+                            </div>
                             <button
                                 type="button"
                                 class="favorite-btn"
@@ -912,12 +920,6 @@ const handleProductImageError = (event: Event): void => {
                                 {{ isFavorite(product.id) ? '❤️' : '🤍' }}
                             </button>
                             <div class="cart-actions">
-                                <button
-                                    type="button"
-                                    class="quick-view-btn"
-                                    @click="openQuickView(product)"
-                                    :aria-label="`Быстрый просмотр: ${product.title}`"
-                                >Быстрый просмотр</button>
                                 <Link v-if="product.variants_count" :href="`/catalog/${product.id}`" class="add-to-cart-btn" @click.capture="router.cancelAll()" @click="rememberCatalogUrl" @click.stop>
                                     Выбрать
                                 </Link>
@@ -1578,6 +1580,13 @@ const handleProductImageError = (event: Event): void => {
     flex: 1;
     text-decoration: none;
     color: inherit;
+    cursor: pointer;
+}
+
+.product-card-link:focus-visible {
+    outline: 2px solid #c0a062;
+    outline-offset: -2px;
+    border-radius: 14px;
 }
 
 .product-image {
@@ -1613,31 +1622,6 @@ const handleProductImageError = (event: Event): void => {
     color: #aaa49b;
     font-size: 11px;
     letter-spacing: 0.04em;
-}
-
-.quick-view-btn {
-    width: 100%;
-    padding: 8px 12px;
-    border: 1px solid #e4ddd0;
-    border-radius: 10px;
-    background: #fffdfa;
-    color: #6b5d45;
-    font: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: border-color 0.18s, color 0.18s, background 0.18s;
-}
-
-.quick-view-btn:hover {
-    border-color: #b99b5f;
-    color: #96713b;
-    background: #fff;
-}
-
-.quick-view-btn:focus-visible {
-    outline: 2px solid #c0a062;
-    outline-offset: 2px;
 }
 
 .quick-view-overlay {
